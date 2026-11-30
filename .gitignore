@@ -1,0 +1,12 @@
+config.json
+.env
+.env.*
+data/
+backups/
+node_modules
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+__pycache__/
