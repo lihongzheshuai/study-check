@@ -1,0 +1,34 @@
+[package]
+name = "study-check"
+version = "0.1.0"
+edition = "2021"
+description = "本地知识点复习清单桌面应用"
+
+[dependencies]
+axum = { version = "0.8", features = ["json"] }
+mime_guess = "2"
+open = "5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rust-embed = { version = "8", features = ["debug-embed"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.38"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+wry = { version = "0.58", features = ["devtools"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

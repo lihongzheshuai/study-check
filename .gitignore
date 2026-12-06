@@ -1,3 +1,7 @@
+/target/
+*.exe
+*.pdb
+.stitch/
 config.json
 .env
 .env.*
