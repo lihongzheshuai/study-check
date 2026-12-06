@@ -345,6 +345,43 @@ code {
   border-color: var(--accent);
 }
 
+.detail-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 31px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.detail-toggle-btn[hidden] {
+  display: none;
+}
+
+.detail-toggle-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.detail-toggle-btn[aria-expanded="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.detail-toggle-btn[aria-expanded="true"] .expand-label,
+.detail-toggle-btn[aria-expanded="false"] .collapse-label {
+  display: none;
+}
+
 .subbar-right {
   min-width: 260px;
   max-width: 380px;
@@ -655,6 +692,8 @@ code {
 .subject-tab:focus-visible,
 .link-btn:focus-visible,
 .foot-btn:focus-visible,
+.detail-toggle-btn:focus-visible,
+.item-detail-summary:focus-visible,
 .export-card:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -841,12 +880,17 @@ code {
 
 .item-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
   padding: 11px 16px;
   border-bottom: 1px solid #f0f3f1;
   transition: background-color 0.12s;
+}
+
+.item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .item-row:last-child {
@@ -914,10 +958,8 @@ code {
 }
 
 .item-line {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: block;
+  line-height: 1.55;
 }
 
 .tag-pill {
@@ -927,7 +969,8 @@ code {
   padding: 1px 8px;
   border-radius: var(--radius-xs);
   white-space: nowrap;
-  flex-shrink: 0;
+  vertical-align: 1px;
+  margin-right: 7px;
 }
 
 /* Stitch 配色体系：淡鼠尾草 / 暖杏橙 / 淡薄荷青 / 柔玫红 / 淡石板蓝 */
@@ -992,6 +1035,153 @@ code {
   .item-actions {
     opacity: 1;
   }
+}
+
+/* ==========================================
+   家长考点对照折叠区（原生 <details>，保留 Ctrl+F 可搜索性）
+   ========================================== */
+.item-detail-box {
+  margin: 6px 0 1px 28px;
+}
+
+.item-detail-summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--radius-xs);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s, color 0.14s;
+}
+
+.item-detail-summary::-webkit-details-marker {
+  display: none;
+}
+
+.item-detail-summary:hover {
+  background: var(--accent-soft);
+}
+
+.item-detail-summary::before {
+  content: "";
+  inline-size: 0.48em;
+  block-size: 0.48em;
+  flex-shrink: 0;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform-origin: center;
+  rotate: -45deg;
+  translate: -1px 0;
+}
+
+.item-detail-box[open] > .item-detail-summary::before {
+  rotate: 45deg;
+  translate: 0 -1.5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item-detail-summary::before {
+    transition: rotate 0.18s ease, translate 0.18s ease;
+  }
+}
+
+.item-detail-box::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.item-detail-box:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item-detail-box::details-content {
+    transition: block-size 0.22s ease, content-visibility 0.22s ease, display 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.item-detail-content {
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--bg-subbar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.detail-sec-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 9px 0 4px;
+}
+
+.detail-sec-title:first-child {
+  margin-top: 0;
+}
+
+.detail-sec-title.is-warn {
+  color: var(--ochre);
+}
+
+.word-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+
+.word-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.word-han {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.word-py {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.detail-bullet {
+  padding-left: 12px;
+  text-indent: -10px;
+  margin: 2px 0;
+  word-break: break-word;
+}
+
+.detail-bullet::before {
+  content: "· ";
+  color: var(--text-muted);
+}
+
+.detail-key {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.detail-line {
+  margin: 2px 0;
+  word-break: break-word;
 }
 
 /* 行内快速添加知识点（编辑模式下显示） */
@@ -1544,13 +1734,13 @@ dialog::backdrop {
     box-shadow: none;
     border: 1px solid #cfd6d2;
     border-radius: 6px;
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 
   .lesson-summary {
     padding: 7px 10px;
     background: #f5f7f6;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .lesson-summary::before {
@@ -1584,6 +1774,46 @@ dialog::backdrop {
     font-size: 8.5pt;
     padding: 0 6px;
     border: 0.5px solid rgba(0, 0, 0, 0.12);
+  }
+
+  .item-detail-box:not([open]) {
+    display: none !important;
+  }
+
+  .item-detail-box[open] {
+    margin: 4px 0 1px 22px;
+  }
+
+  .item-detail-box[open] > .item-detail-summary {
+    display: none !important;
+  }
+
+  .item-detail-content {
+    margin-top: 2px;
+    padding: 5px 8px;
+    font-size: 8.8pt;
+    line-height: 1.45;
+  }
+
+  .detail-sec-title {
+    font-size: 8.5pt;
+    margin: 5px 0 2px;
+  }
+
+  .word-grid {
+    gap: 3px 5px;
+  }
+
+  .word-chip {
+    padding: 1px 5px;
+  }
+
+  .word-han {
+    font-size: 9pt;
+  }
+
+  .word-py {
+    font-size: 8pt;
   }
 }
 

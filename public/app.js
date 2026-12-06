@@ -14,7 +14,8 @@
     filter: 'all', // 'all' | 'todo' | 'done'
     search: '',
     editMode: false,
-    collapsedLessons: loadJsonStorage(STORAGE_KEYS.collapsedLessons, {})
+    collapsedLessons: loadJsonStorage(STORAGE_KEYS.collapsedLessons, {}),
+    openDetails: {}
   };
 
   let pendingTextSubmit = null;
@@ -235,12 +236,90 @@
     }).join('');
   }
 
+  function parseWordPinyinLine(line) {
+    const parts = line.split(' · ').map(s => s.trim()).filter(Boolean);
+    if (!parts.length) return null;
+    const pairs = [];
+    for (const part of parts) {
+      const open = part.indexOf('(');
+      const close = part.lastIndexOf(')');
+      if (open <= 0 || close !== part.length - 1 || close <= open + 1) return null;
+      const word = part.slice(0, open).trim();
+      const py = part.slice(open + 1, close).trim();
+      if (!word || !py || word.includes('(') || py.includes('(')) return null;
+      if (word.length > 10 || /[，；：]/.test(py)) return null;
+      pairs.push([word, py]);
+    }
+    return pairs;
+  }
+
+  function renderDetailHtml(detail) {
+    const lines = String(detail || '').split(/\r?\n/);
+    const out = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('【') && line.endsWith('】')) {
+        const isWarn = /易错|错题|补漏|错别字|避坑|纠错|易混/.test(line);
+        out.push(`<div class="detail-sec-title${isWarn ? ' is-warn' : ''}">${escapeHtml(line)}</div>`);
+        continue;
+      }
+      const pairs = parseWordPinyinLine(line);
+      if (pairs) {
+        const chips = pairs.map(([w, py]) =>
+          `<span class="word-chip"><span class="word-han">${escapeHtml(w)}</span><span class="word-py">${escapeHtml(py)}</span></span>`
+        ).join('');
+        out.push(`<div class="word-grid">${chips}</div>`);
+        continue;
+      }
+      if (line.startsWith('· ')) {
+        const rest = line.slice(2);
+        const colonIdx = rest.indexOf('：');
+        if (colonIdx > 0 && colonIdx <= 14) {
+          const key = rest.slice(0, colonIdx);
+          const val = rest.slice(colonIdx + 1);
+          out.push(`<div class="detail-bullet"><span class="detail-key">${escapeHtml(key)}：</span>${escapeHtml(val)}</div>`);
+        } else {
+          out.push(`<div class="detail-bullet">${escapeHtml(rest)}</div>`);
+        }
+        continue;
+      }
+      out.push(`<div class="detail-line">${escapeHtml(line)}</div>`);
+    }
+    return out.join('');
+  }
+
+  function syncToggleAllDetailsButton() {
+    const btn = document.getElementById('btnToggleAllDetails');
+    if (!btn) return;
+    const boxes = document.querySelectorAll('#checklistContainer details.item-detail-box');
+    if (!boxes.length) {
+      btn.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    btn.hidden = false;
+    const allOpen = Array.prototype.every.call(boxes, d => d.open);
+    btn.setAttribute('aria-expanded', String(allOpen));
+  }
+
+  function toggleAllDetails(expand) {
+    const boxes = document.querySelectorAll('#checklistContainer details.item-detail-box');
+    for (const details of boxes) {
+      details.open = expand;
+      if (details.dataset.itemDetail) {
+        state.openDetails[details.dataset.itemDetail] = expand;
+      }
+    }
+    syncToggleAllDetailsButton();
+  }
+
   function itemMatches(item, lessonTitle, unitTitle) {
     if (state.filter === 'todo' && item.checked === 1) return false;
     if (state.filter === 'done' && item.checked !== 1) return false;
     if (state.search) {
       const q = state.search.toLowerCase();
-      const hay = `${unitTitle} ${lessonTitle} ${item.tag} ${item.content} ${item.note || ''}`.toLowerCase();
+      const hay = `${unitTitle} ${lessonTitle} ${item.tag} ${item.content} ${item.detail || ''} ${item.note || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -256,6 +335,7 @@
           <p class="empty-state-desc">点击右上角「学科管理」创建一个学科开始记录。</p>
         </div>
       `;
+      syncToggleAllDetailsButton();
       return;
     }
 
@@ -267,9 +347,11 @@
           <button type="button" class="btn btn-primary" data-action="add-unit">+ 新增第一个单元</button>
         </div>
       `;
+      syncToggleAllDetailsButton();
       return;
     }
 
+    const searchLower = state.search ? state.search.toLowerCase() : '';
     const unitBlocks = [];
     for (const unit of state.tree) {
       const lessonBlocks = [];
@@ -286,28 +368,42 @@
         const itemsHtml = matchedItems.map(item => {
           const checked = item.checked === 1;
           const tagCls = getTagClass(item.tag);
+          const hasDetail = Boolean(item.detail && item.detail.trim());
+          const searchMatchedDetail = Boolean(
+            hasDetail && searchLower && item.detail.toLowerCase().includes(searchLower)
+          );
+          const isDetailOpen = Boolean(state.openDetails[item.id] || searchMatchedDetail);
+
           return `
             <li class="item-row${checked ? ' is-checked' : ''}" data-item-id="${item.id}">
-              <label class="item-check-label">
-                <input
-                  type="checkbox"
-                  class="item-checkbox"
-                  data-action="toggle-item"
-                  data-id="${item.id}"
-                  ${checked ? 'checked' : ''}
-                />
-                <span class="item-main">
-                  <span class="item-line">
-                    <span class="tag-pill ${tagCls}">${escapeHtml(item.tag || '要点')}</span>
-                    <span class="item-text">${escapeHtml(item.content)}</span>
+              <div class="item-head">
+                <label class="item-check-label">
+                  <input
+                    type="checkbox"
+                    class="item-checkbox"
+                    data-action="toggle-item"
+                    data-id="${item.id}"
+                    ${checked ? 'checked' : ''}
+                  />
+                  <span class="item-main">
+                    <span class="item-line">
+                      <span class="tag-pill ${tagCls}">${escapeHtml(item.tag || '要点')}</span>
+                      <span class="item-text">${escapeHtml(item.content)}</span>
+                    </span>
+                    ${item.note ? `<span class="item-note">备注：${escapeHtml(item.note)}</span>` : ''}
                   </span>
-                  ${item.note ? `<span class="item-note">备注：${escapeHtml(item.note)}</span>` : ''}
-                </span>
-              </label>
-              <div class="item-actions">
-                <button type="button" class="icon-btn" data-action="edit-item" data-id="${item.id}">编辑</button>
-                <button type="button" class="icon-btn icon-btn-danger" data-action="delete-item" data-id="${item.id}">删除</button>
+                </label>
+                <div class="item-actions">
+                  <button type="button" class="icon-btn" data-action="edit-item" data-id="${item.id}">编辑</button>
+                  <button type="button" class="icon-btn icon-btn-danger" data-action="delete-item" data-id="${item.id}">删除</button>
+                </div>
               </div>
+              ${hasDetail ? `
+                <details class="item-detail-box" data-item-detail="${item.id}"${isDetailOpen ? ' open' : ''}>
+                  <summary class="item-detail-summary">家长对照考点</summary>
+                  <div class="item-detail-content">${renderDetailHtml(item.detail)}</div>
+                </details>
+              ` : ''}
             </li>
           `;
         }).join('');
@@ -391,10 +487,12 @@
           <p class="empty-state-desc">切换上方筛选状态或清空搜索关键词查看其他内容。</p>
         </div>
       `;
+      syncToggleAllDetailsButton();
       return;
     }
 
     container.innerHTML = unitBlocks.join('');
+    syncToggleAllDetailsButton();
   }
 
   // ==========================================
@@ -423,11 +521,12 @@
     window.print();
   }
 
-  function buildExportUrl(format, scope, filter) {
+  function buildExportUrl(format, scope, filter, includeDetail = '1') {
     const params = new URLSearchParams({
       format,
       scope,
-      filter
+      filter,
+      include_detail: String(includeDetail)
     });
     if (scope === 'current' && state.activeSubjectId) {
       params.set('subject_id', String(state.activeSubjectId));
@@ -435,8 +534,8 @@
     return `/api/export?${params.toString()}`;
   }
 
-  function triggerExportDownload(format, scope = 'current', filter = 'all') {
-    const url = buildExportUrl(format, scope, filter);
+  function triggerExportDownload(format, scope = 'current', filter = 'all', includeDetail = '1') {
+    const url = buildExportUrl(format, scope, filter, includeDetail);
     const a = document.createElement('a');
     a.href = url;
     a.download = '';
@@ -526,6 +625,7 @@
     document.getElementById('itemFormLessonId').value = String(found.lesson.id);
     document.getElementById('itemFormTag').value = found.item.tag || '要点';
     document.getElementById('itemFormContent').value = found.item.content || '';
+    document.getElementById('itemFormDetail').value = found.item.detail || '';
     document.getElementById('itemFormNote').value = found.item.note || '';
     document.getElementById('btnDeleteItemInModal').hidden = false;
     document.getElementById('itemDialog').showModal();
@@ -609,14 +709,16 @@
       if (!card) return;
       const scope = document.querySelector('input[name="exportScope"]:checked')?.value || 'current';
       const filter = document.querySelector('input[name="exportFilter"]:checked')?.value || 'all';
-      triggerExportDownload(card.dataset.exportFormat, scope, filter);
+      const includeDetail = document.querySelector('input[name="exportDetail"]:checked')?.value || '1';
+      triggerExportDownload(card.dataset.exportFormat, scope, filter, includeDetail);
     });
 
     document.getElementById('btnCopyExportMd').addEventListener('click', async () => {
       const scope = document.querySelector('input[name="exportScope"]:checked')?.value || 'current';
       const filter = document.querySelector('input[name="exportFilter"]:checked')?.value || 'all';
+      const includeDetail = document.querySelector('input[name="exportDetail"]:checked')?.value || '1';
       try {
-        const res = await fetch(buildExportUrl('md', scope, filter), { cache: 'no-store' });
+        const res = await fetch(buildExportUrl('md', scope, filter, includeDetail), { cache: 'no-store' });
         if (!res.ok) throw new Error('生成内容失败');
         const text = await res.text();
         await navigator.clipboard.writeText(text);
@@ -917,13 +1019,33 @@
       toggleItem(Number(cb.dataset.id), cb.checked);
     });
 
-    // 折叠状态记录
+    // 展开/收起全部考点对照（优先使用原生 Invoker Command，降级监听 click）
+    if (Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement')) {
+      document.addEventListener('command', (e) => {
+        if (e.command !== '--toggle-all-details') return;
+        const expand = e.source?.getAttribute('aria-expanded') !== 'true';
+        toggleAllDetails(expand);
+      }, { capture: true });
+    } else {
+      document.getElementById('btnToggleAllDetails').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        const expand = btn.getAttribute('aria-expanded') !== 'true';
+        toggleAllDetails(expand);
+      });
+    }
+
+    // 折叠状态记录（课文折叠与考点对照折叠）
     document.getElementById('checklistContainer').addEventListener('toggle', (e) => {
       const details = e.target;
       if (prePrintDetailsState) return;
-      if (!(details instanceof HTMLDetailsElement) || !details.dataset.lessonId) return;
-      state.collapsedLessons[details.dataset.lessonId] = !details.open;
-      localStorage.setItem(STORAGE_KEYS.collapsedLessons, JSON.stringify(state.collapsedLessons));
+      if (!(details instanceof HTMLDetailsElement)) return;
+      if (details.dataset.lessonId) {
+        state.collapsedLessons[details.dataset.lessonId] = !details.open;
+        localStorage.setItem(STORAGE_KEYS.collapsedLessons, JSON.stringify(state.collapsedLessons));
+      } else if (details.dataset.itemDetail) {
+        state.openDetails[details.dataset.itemDetail] = details.open;
+        syncToggleAllDetailsButton();
+      }
     }, { capture: true });
 
     // 行内快速添加知识点
@@ -960,13 +1082,14 @@
       const id = Number(document.getElementById('itemFormId').value);
       const tag = document.getElementById('itemFormTag').value.trim() || '要点';
       const content = document.getElementById('itemFormContent').value.trim();
+      const detail = document.getElementById('itemFormDetail').value.trim();
       const note = document.getElementById('itemFormNote').value.trim();
       if (!content) return;
 
       try {
         await api(`/api/items/${id}`, {
           method: 'PUT',
-          body: JSON.stringify({ tag, content, note })
+          body: JSON.stringify({ tag, content, detail, note })
         });
         document.getElementById('itemDialog').close();
         showToast('已保存修改');

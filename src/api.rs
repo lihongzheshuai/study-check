@@ -37,6 +37,7 @@ struct ExportQuery {
     scope: Option<String>,
     filter: Option<String>,
     subject_id: Option<i64>,
+    include_detail: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -103,6 +104,7 @@ struct CreateItemPayload {
     lesson_id: Option<i64>,
     tag: Option<String>,
     content: Option<String>,
+    detail: Option<String>,
     note: Option<String>,
 }
 
@@ -110,6 +112,7 @@ struct CreateItemPayload {
 struct UpdateItemPayload {
     tag: Option<String>,
     content: Option<String>,
+    detail: Option<String>,
     note: Option<String>,
 }
 
@@ -379,6 +382,7 @@ async fn create_item(
             lesson_id,
             payload.tag.as_deref().unwrap_or("要点"),
             &content,
+            payload.detail.as_deref().unwrap_or(""),
             payload.note.as_deref().unwrap_or(""),
         )
         .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e))?
@@ -404,6 +408,7 @@ async fn update_item(
             id,
             payload.tag.as_deref(),
             payload.content.as_deref(),
+            payload.detail.as_deref(),
             payload.note.as_deref(),
         )
         .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e))?;
@@ -465,7 +470,7 @@ fn escape_csv_cell(s: &str) -> String {
     }
 }
 
-fn render_export_markdown(subjects: &[ExportSubject], only_todo: bool) -> String {
+fn render_export_markdown(subjects: &[ExportSubject], only_todo: bool, include_detail: bool) -> String {
     let mut lines = Vec::new();
     let suffix = if only_todo { "（仅未完成项）" } else { "" };
     for (idx, sub) in subjects.iter().enumerate() {
@@ -508,6 +513,14 @@ fn render_export_markdown(subjects: &[ExportSubject], only_todo: bool) -> String
                         format!(" （备注：{}）", it.note)
                     };
                     lines.push(format!("- [{mark}] [{}] {}{note}", it.tag, it.content));
+                    if include_detail && !it.detail.trim().is_empty() {
+                        for dline in it.detail.lines() {
+                            let dl = dline.trim();
+                            if !dl.is_empty() {
+                                lines.push(format!("  > {dl}"));
+                            }
+                        }
+                    }
                 }
                 lines.push(String::new());
             }
@@ -516,23 +529,41 @@ fn render_export_markdown(subjects: &[ExportSubject], only_todo: bool) -> String
     lines.join("\n")
 }
 
-fn render_export_csv(subjects: &[ExportSubject]) -> String {
-    let mut out = String::from("\u{FEFF}学科,单元,课文/小节,分类,知识点,掌握状态,备注\r\n");
+fn render_export_csv(subjects: &[ExportSubject], include_detail: bool) -> String {
+    let mut out = if include_detail {
+        String::from("\u{FEFF}学科,单元,课文/小节,分类,知识点,考点对照,掌握状态,备注\r\n")
+    } else {
+        String::from("\u{FEFF}学科,单元,课文/小节,分类,知识点,掌握状态,备注\r\n")
+    };
     for sub in subjects {
         for u in &sub.units {
             for l in &u.lessons {
                 for it in &l.items {
                     let status = if it.checked == 1 { "已掌握" } else { "未完成" };
-                    let row = [
-                        escape_csv_cell(&sub.name),
-                        escape_csv_cell(&u.title),
-                        escape_csv_cell(&l.title),
-                        escape_csv_cell(&it.tag),
-                        escape_csv_cell(&it.content),
-                        status.to_string(),
-                        escape_csv_cell(&it.note),
-                    ]
-                    .join(",");
+                    let row = if include_detail {
+                        [
+                            escape_csv_cell(&sub.name),
+                            escape_csv_cell(&u.title),
+                            escape_csv_cell(&l.title),
+                            escape_csv_cell(&it.tag),
+                            escape_csv_cell(&it.content),
+                            escape_csv_cell(&it.detail),
+                            status.to_string(),
+                            escape_csv_cell(&it.note),
+                        ]
+                        .join(",")
+                    } else {
+                        [
+                            escape_csv_cell(&sub.name),
+                            escape_csv_cell(&u.title),
+                            escape_csv_cell(&l.title),
+                            escape_csv_cell(&it.tag),
+                            escape_csv_cell(&it.content),
+                            status.to_string(),
+                            escape_csv_cell(&it.note),
+                        ]
+                        .join(",")
+                    };
                     out.push_str(&row);
                     out.push_str("\r\n");
                 }
@@ -542,8 +573,94 @@ fn render_export_csv(subjects: &[ExportSubject]) -> String {
     out
 }
 
-fn render_export_html(subjects: &[ExportSubject], only_todo: bool) -> String {
+fn parse_word_pinyin_line(line: &str) -> Option<Vec<(&str, &str)>> {
+    let parts: Vec<&str> = line.split(" · ").map(str::trim).filter(|s| !s.is_empty()).collect();
+    if parts.is_empty() {
+        return None;
+    }
+    let mut pairs = Vec::with_capacity(parts.len());
+    for part in parts {
+        let open = part.find('(')?;
+        let close = part.rfind(')')?;
+        if open == 0 || close != part.len() - 1 || close <= open + 1 {
+            return None;
+        }
+        let word = part[..open].trim();
+        let py = part[open + 1..close].trim();
+        if word.is_empty() || py.is_empty() || word.contains('(') || py.contains('(') {
+            return None;
+        }
+        // Only treat compact vocabulary-pinyin entries as chips
+        if word.chars().count() > 10 || py.chars().any(|c| c == '，' || c == '；' || c == '：') {
+            return None;
+        }
+        pairs.push((word, py));
+    }
+    Some(pairs)
+}
+
+fn render_export_detail_html(detail: &str) -> String {
+    let mut html = String::from("<div class=\"detail-box\">");
+    for raw in detail.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with('【') && line.ends_with('】') {
+            let is_warn = line.contains("易错")
+                || line.contains("错题")
+                || line.contains("补漏")
+                || line.contains("错别字")
+                || line.contains("避坑")
+                || line.contains("纠错")
+                || line.contains("易混");
+            let cls = if is_warn {
+                "detail-sec is-warn"
+            } else {
+                "detail-sec"
+            };
+            html.push_str(&format!("<div class=\"{cls}\">{}</div>", escape_html_str(line)));
+        } else if let Some(pairs) = parse_word_pinyin_line(line) {
+            html.push_str("<div class=\"word-grid\">");
+            for (w, py) in pairs {
+                html.push_str(&format!(
+                    "<span class=\"word-chip\"><b>{}</b><em>{}</em></span>",
+                    escape_html_str(w),
+                    escape_html_str(py)
+                ));
+            }
+            html.push_str("</div>");
+        } else if let Some(rest) = line.strip_prefix("· ") {
+            if let Some(colon_idx) = rest.find('：') {
+                let key = &rest[..colon_idx];
+                if key.chars().count() <= 14 {
+                    let val = &rest[colon_idx + '：'.len_utf8()..];
+                    html.push_str(&format!(
+                        "<div class=\"detail-bullet\"><span class=\"detail-k\">{}：</span>{}</div>",
+                        escape_html_str(key),
+                        escape_html_str(val)
+                    ));
+                    continue;
+                }
+            }
+            html.push_str(&format!(
+                "<div class=\"detail-bullet\">{}</div>",
+                escape_html_str(rest)
+            ));
+        } else {
+            html.push_str(&format!(
+                "<div class=\"detail-line\">{}</div>",
+                escape_html_str(line)
+            ));
+        }
+    }
+    html.push_str("</div>");
+    html
+}
+
+fn render_export_html(subjects: &[ExportSubject], only_todo: bool, include_detail: bool) -> String {
     let scope_note = if only_todo { "仅未完成项" } else { "全部知识点" };
+    let detail_note = if include_detail { "含考点对照" } else { "精简清单" };
     let doc_title = if subjects.len() == 1 {
         format!("{} — 复习清单", subjects[0].name)
     } else {
@@ -559,10 +676,11 @@ fn render_export_html(subjects: &[ExportSubject], only_todo: bool) -> String {
         };
         let page_break = if s_idx > 0 { " style=\"page-break-before: always;\"" } else { "" };
         body.push_str(&format!(
-            "<section class=\"subject-block\"{page_break}><div class=\"subject-head\"><h1>{}</h1><div class=\"meta\">{} · 范围：{} · 进度：{}/{}（{}%）</div></div>",
+            "<section class=\"subject-block\"{page_break}><div class=\"subject-head\"><h1>{}</h1><div class=\"meta\">{} · 范围：{} · {} · 进度：{}/{}（{}%）</div></div>",
             escape_html_str(&sub.name),
             escape_html_str(if sub.version.is_empty() { "标准清单" } else { &sub.version }),
             scope_note,
+            detail_note,
             sub.checked_items,
             sub.total_items,
             pct
@@ -592,8 +710,13 @@ fn render_export_html(subjects: &[ExportSubject], only_todo: bool) -> String {
                                 escape_html_str(&it.note)
                             )
                         };
+                        let detail_html = if include_detail && !it.detail.trim().is_empty() {
+                            render_export_detail_html(&it.detail)
+                        } else {
+                            String::new()
+                        };
                         body.push_str(&format!(
-                            "<li{checked_cls}><span class=\"box\">{box_mark}</span><span class=\"tag\">{}</span><div class=\"txt\"><span>{}</span>{note_html}</div></li>",
+                            "<li{checked_cls}><span class=\"box\">{box_mark}</span><span class=\"tag\">{}</span><div class=\"txt\"><span class=\"item-main-text\">{}</span>{note_html}{detail_html}</div></li>",
                             escape_html_str(&it.tag),
                             escape_html_str(&it.content)
                         ));
@@ -625,21 +748,36 @@ fn render_export_html(subjects: &[ExportSubject], only_todo: bool) -> String {
   .meta {{ margin-top: 4px; font-size: 12px; color: #52605a; }}
   .unit {{ margin-bottom: 14px; }}
   h2 {{ margin: 12px 0 8px; font-size: 15px; color: #0f766e; break-after: avoid; }}
-  .lesson {{ border: 1px solid #dce2df; border-radius: 6px; margin-bottom: 8px; break-inside: avoid; overflow: hidden; }}
-  h3 {{ margin: 0; padding: 6px 10px; font-size: 13.5px; background: #f5f7f6; border-bottom: 1px solid #e5e9e7; }}
+  .lesson {{ border: 1px solid #dce2df; border-radius: 6px; margin-bottom: 10px; overflow: hidden; }}
+  h3 {{ margin: 0; padding: 6px 10px; font-size: 13.5px; background: #f5f7f6; border-bottom: 1px solid #e5e9e7; break-after: avoid; }}
   ul {{ list-style: none; margin: 0; padding: 0; }}
-  li {{ display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #eff2f0; font-size: 13px; }}
+  li {{ display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #eff2f0; font-size: 13px; break-inside: avoid; }}
   li:last-child {{ border-bottom: 0; }}
-  li.done .txt span {{ color: #7a8681; text-decoration: line-through; }}
+  li.done .item-main-text {{ color: #7a8681; text-decoration: line-through; }}
   .box {{ font-size: 15px; line-height: 1.25; color: #0f766e; flex-shrink: 0; }}
   .tag {{ font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: #eef2f0; color: #35524b; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }}
-  .txt {{ flex: 1; }}
+  .txt {{ flex: 1; min-width: 0; }}
   .note {{ font-size: 11.5px; color: #66756e; margin-top: 2px; }}
+  .detail-box {{ margin-top: 6px; padding: 7px 10px; background: #f8faf9; border: 1px solid #e5ebe8; border-radius: 5px; font-size: 12px; line-height: 1.55; color: #2b3833; }}
+  .detail-sec {{ font-weight: 700; color: #0f766e; margin-top: 5px; font-size: 11.5px; }}
+  .detail-sec:first-child {{ margin-top: 0; }}
+  .detail-sec.is-warn {{ color: #b45309; }}
+  .word-grid {{ display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 2px; }}
+  .word-chip {{ display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 6px; background: #fff; border: 1px solid #dfe6e3; border-radius: 4px; }}
+  .word-chip b {{ font-weight: 600; color: #18211d; }}
+  .word-chip em {{ font-style: normal; font-size: 11px; color: #52605a; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
+  .detail-bullet {{ padding-left: 10px; text-indent: -8px; margin-top: 2px; }}
+  .detail-bullet::before {{ content: "· "; color: #84928b; }}
+  .detail-k {{ font-weight: 600; color: #18211d; }}
+  .detail-line {{ margin-top: 2px; }}
   .empty {{ color: #84928b; }}
   @media print {{
-    body {{ padding: 0; background: #fff; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+    body {{ padding: 0; background: #fff; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
     .toolbar {{ display: none; }}
     .sheet {{ border: 0; padding: 0; max-width: none; }}
+    .detail-box {{ font-size: 9pt; padding: 5px 8px; }}
+    .word-chip {{ padding: 0.5px 5px; }}
+    .word-chip em {{ font-size: 8.5pt; }}
   }}
 </style>
 </head>
@@ -663,6 +801,10 @@ async fn export_checklist(
     let format = q.format.as_deref().unwrap_or("md").to_ascii_lowercase();
     let scope_all = q.scope.as_deref() == Some("all");
     let only_todo = q.filter.as_deref() == Some("todo");
+    let include_detail = !matches!(
+        q.include_detail.as_deref(),
+        Some("0") | Some("false") | Some("no")
+    );
     let subject_id = if scope_all { None } else { q.subject_id };
 
     let subjects = match state.db.export_bundle(subject_id, only_todo) {
@@ -681,17 +823,17 @@ async fn export_checklist(
         "html" => (
             "html",
             "text/html; charset=utf-8",
-            render_export_html(&subjects, only_todo),
+            render_export_html(&subjects, only_todo, include_detail),
         ),
         "csv" => (
             "csv",
             "text/csv; charset=utf-8",
-            render_export_csv(&subjects),
+            render_export_csv(&subjects, include_detail),
         ),
         _ => (
             "md",
             "text/markdown; charset=utf-8",
-            render_export_markdown(&subjects, only_todo),
+            render_export_markdown(&subjects, only_todo, include_detail),
         ),
     };
 

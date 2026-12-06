@@ -97,10 +97,23 @@
             id="searchInput"
             type="search"
             class="search-input"
-            placeholder="搜索课文、字词、知识点…"
+            placeholder="搜索课文、字词、拼音、常识…"
             aria-label="搜索知识点"
           />
         </div>
+
+        <button
+          type="button"
+          id="btnToggleAllDetails"
+          class="detail-toggle-btn"
+          commandfor="checklistContainer"
+          command="--toggle-all-details"
+          aria-expanded="false"
+          hidden
+        >
+          <span class="expand-label">展开考点对照</span>
+          <span class="collapse-label">收起考点对照</span>
+        </button>
       </div>
 
       <div class="subbar-right">
@@ -165,7 +178,10 @@
   <!-- 常用分类候选 -->
   <datalist id="tagSuggestions">
     <option value="字词"></option>
+    <option value="拓展字词"></option>
+    <option value="文言字词"></option>
     <option value="文学常识"></option>
+    <option value="文化常识"></option>
     <option value="背诵"></option>
     <option value="概念"></option>
     <option value="法则"></option>
@@ -195,10 +211,12 @@
         <input type="hidden" id="itemFormLessonId" />
         <div class="field">
           <label for="itemFormTag">分类标签</label>
-          <input id="itemFormTag" type="text" list="tagSuggestions" placeholder="如：字词、文学常识、背诵" required />
+          <input id="itemFormTag" type="text" list="tagSuggestions" placeholder="如：字词、文学常识、文化常识、背诵" required />
           <div class="chip-row" id="itemTagChips">
             <button type="button" class="chip" data-pick-tag="字词">字词</button>
+            <button type="button" class="chip" data-pick-tag="拓展字词">拓展字词</button>
             <button type="button" class="chip" data-pick-tag="文学常识">文学常识</button>
+            <button type="button" class="chip" data-pick-tag="文化常识">文化常识</button>
             <button type="button" class="chip" data-pick-tag="背诵">背诵</button>
             <button type="button" class="chip" data-pick-tag="概念">概念</button>
             <button type="button" class="chip" data-pick-tag="法则">法则</button>
@@ -207,7 +225,11 @@
         </div>
         <div class="field">
           <label for="itemFormContent">知识点内容</label>
-          <textarea id="itemFormContent" rows="3" placeholder="输入需要复习掌握的内容…" required autofocus></textarea>
+          <textarea id="itemFormContent" rows="2" placeholder="输入需要复习掌握的要点概要…" required autofocus></textarea>
+        </div>
+        <div class="field">
+          <label for="itemFormDetail">考点对照详情（可选，供家长展开核对）</label>
+          <textarea id="itemFormDetail" rows="5" placeholder="例如：&#10;【字音字形核对】&#10;酝酿(yùn niàng) · 应和(yìng hè)&#10;【易错提醒】&#10;· 应和读 yìng hè，勿读 hé"></textarea>
         </div>
         <div class="field">
           <label for="itemFormNote">备注（可选）</label>
@@ -303,7 +325,7 @@
       <header class="modal-header">
         <div>
           <h1 id="outlineDialogTitle" class="modal-title">大纲批量编辑</h1>
-          <p class="modal-sub">格式：<code># 单元</code> / <code>## 课文</code> / <code>- [分类] 内容</code>（保存时自动保留已有勾选状态）</p>
+          <p class="modal-sub">格式：<code># 单元</code> / <code>## 课文</code> / <code>- [分类] 内容 || 考点对照</code>（保存时自动保留已有勾选状态）</p>
         </div>
         <button type="button" class="icon-close" data-close-dialog="outlineDialog" aria-label="关闭">×</button>
       </header>
@@ -356,6 +378,20 @@
               <label class="radio-pill">
                 <input type="radio" name="exportFilter" value="todo" />
                 <span>仅未完成项（考前冲刺）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">考点对照详情</span>
+            <div class="radio-row">
+              <label class="radio-pill">
+                <input type="radio" name="exportDetail" value="1" checked />
+                <span>包含拼音与常识对照（家长检查版）</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="exportDetail" value="0" />
+                <span>仅清单标题（精简勾画版）</span>
               </label>
             </div>
           </div>

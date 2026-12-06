@@ -32,6 +32,7 @@ pub struct CheckItem {
     pub subject_id: i64,
     pub tag: String,
     pub content: String,
+    pub detail: String,
     pub note: String,
     pub checked: i64,
     pub review_count: i64,
@@ -414,18 +415,18 @@ impl Db {
 
     pub fn export_outline(&self, subject_id: i64) -> Result<String, String> {
         let conn = self.lock()?;
-        let tree = load_subject_tree_with_detail(&conn, subject_id)?;
+        let tree = load_subject_tree(&conn, subject_id)?;
         let mut lines = Vec::new();
         for u in tree {
             lines.push(format!("# {}", u.title));
             for l in u.lessons {
                 lines.push(format!("## {}", l.title));
-                for (it, detail) in l.items {
+                for it in l.items {
                     let tag = if it.tag.is_empty() { "要点" } else { &it.tag };
-                    if detail.is_empty() {
+                    if it.detail.is_empty() {
                         lines.push(format!("- [{}] {}", tag, it.content));
                     } else {
-                        let escaped = detail.replace("\r\n", "\\n").replace('\n', "\\n");
+                        let escaped = it.detail.replace("\r\n", "\\n").replace('\n', "\\n");
                         lines.push(format!("- [{}] {} || {}", tag, it.content, escaped));
                     }
                 }
@@ -551,6 +552,7 @@ impl Db {
         lesson_id: i64,
         tag: &str,
         content: &str,
+        detail: &str,
         note: &str,
     ) -> Result<Option<i64>, String> {
         let conn = self.lock()?;
@@ -576,14 +578,15 @@ impl Db {
 
         let clean_tag = if tag.trim().is_empty() { "要点" } else { tag.trim() };
         conn.execute(
-            "INSERT INTO check_items (lesson_id, unit_id, subject_id, tag, content, note, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO check_items (lesson_id, unit_id, subject_id, tag, content, detail, note, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             params![
                 lesson_id,
                 unit_id,
                 subject_id,
                 clean_tag,
                 content.trim(),
+                detail.trim(),
                 note.trim(),
                 max_order + 10
             ],
@@ -598,6 +601,7 @@ impl Db {
         item_id: i64,
         tag: Option<&str>,
         content: Option<&str>,
+        detail: Option<&str>,
         note: Option<&str>,
     ) -> Result<(), String> {
         let conn = self.lock()?;
@@ -606,16 +610,18 @@ impl Db {
             if t.is_empty() { "要点".to_string() } else { t.to_string() }
         });
         let content_val = content.map(|s| s.trim().to_string());
+        let detail_val = detail.map(|s| s.trim().to_string());
         let note_val = note.map(|s| s.trim().to_string());
 
         conn.execute(
             "UPDATE check_items SET
                tag = COALESCE(?, tag),
                content = COALESCE(?, content),
+               detail = COALESCE(?, detail),
                note = COALESCE(?, note),
                updated_at = datetime('now', 'localtime')
              WHERE id = ?",
-            params![tag_val, content_val, note_val, item_id],
+            params![tag_val, content_val, detail_val, note_val, item_id],
         )
         .map_err(|e| format!("更新知识点失败: {e}"))?;
         Ok(())
@@ -1015,97 +1021,6 @@ fn sync_outline_with_conn(
     Ok(())
 }
 
-struct LessonWithDetail {
-    title: String,
-    items: Vec<(CheckItem, String)>,
-}
-
-struct UnitWithDetail {
-    title: String,
-    lessons: Vec<LessonWithDetail>,
-}
-
-fn load_subject_tree_with_detail(
-    conn: &Connection,
-    subject_id: i64,
-) -> Result<Vec<UnitWithDetail>, String> {
-    let units: Vec<(i64, String)> = {
-        let mut stmt = conn
-            .prepare("SELECT id, title FROM units WHERE subject_id = ? ORDER BY sort_order ASC, id ASC")
-            .map_err(|e| format!("查询单元失败: {e}"))?;
-        let rows = stmt
-            .query_map(params![subject_id], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(|e| format!("读取单元失败: {e}"))?;
-        rows.collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("解析单元失败: {e}"))?
-    };
-
-    let lessons: Vec<(i64, i64, String)> = {
-        let mut stmt = conn
-            .prepare("SELECT id, unit_id, title FROM lessons WHERE subject_id = ? ORDER BY sort_order ASC, id ASC")
-            .map_err(|e| format!("查询课文失败: {e}"))?;
-        let rows = stmt
-            .query_map(params![subject_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-            .map_err(|e| format!("读取课文失败: {e}"))?;
-        rows.collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("解析课文失败: {e}"))?
-    };
-
-    let mut items_by_lesson: HashMap<i64, Vec<(CheckItem, String)>> = HashMap::new();
-    {
-        let mut stmt = conn
-            .prepare(
-                "SELECT id, lesson_id, unit_id, subject_id, COALESCE(tag, '要点'), content,
-                        COALESCE(note, ''), COALESCE(checked, 0), COALESCE(review_count, 0),
-                        COALESCE(sort_order, 0), COALESCE(detail, '')
-                 FROM check_items
-                 WHERE subject_id = ?
-                 ORDER BY sort_order ASC, id ASC",
-            )
-            .map_err(|e| format!("查询知识点失败: {e}"))?;
-        let rows = stmt
-            .query_map(params![subject_id], |r| {
-                let item = CheckItem {
-                    id: r.get(0)?,
-                    lesson_id: r.get(1)?,
-                    unit_id: r.get(2)?,
-                    subject_id: r.get(3)?,
-                    tag: r.get(4)?,
-                    content: r.get(5)?,
-                    note: r.get(6)?,
-                    checked: r.get(7)?,
-                    review_count: r.get(8)?,
-                    sort_order: r.get(9)?,
-                };
-                let detail: String = r.get(10)?;
-                Ok((item, detail))
-            })
-            .map_err(|e| format!("读取知识点失败: {e}"))?;
-
-        for row in rows {
-            let (item, detail) = row.map_err(|e| format!("解析知识点失败: {e}"))?;
-            items_by_lesson.entry(item.lesson_id).or_default().push((item, detail));
-        }
-    }
-
-    let mut lessons_by_unit: HashMap<i64, Vec<LessonWithDetail>> = HashMap::new();
-    for (lid, uid, title) in lessons {
-        let items = items_by_lesson.remove(&lid).unwrap_or_default();
-        lessons_by_unit
-            .entry(uid)
-            .or_default()
-            .push(LessonWithDetail { title, items });
-    }
-
-    Ok(units
-        .into_iter()
-        .map(|(uid, title)| UnitWithDetail {
-            title,
-            lessons: lessons_by_unit.remove(&uid).unwrap_or_default(),
-        })
-        .collect())
-}
-
 fn load_subject_tree(conn: &Connection, subject_id: i64) -> Result<Vec<UnitNode>, String> {
     let units: Vec<(i64, String, i64)> = {
         let mut stmt = conn
@@ -1146,8 +1061,8 @@ fn load_subject_tree(conn: &Connection, subject_id: i64) -> Result<Vec<UnitNode>
         let mut stmt = conn
             .prepare(
                 "SELECT id, lesson_id, unit_id, subject_id, COALESCE(tag, '要点'), content,
-                        COALESCE(note, ''), COALESCE(checked, 0), COALESCE(review_count, 0),
-                        COALESCE(sort_order, 0)
+                        COALESCE(detail, ''), COALESCE(note, ''), COALESCE(checked, 0),
+                        COALESCE(review_count, 0), COALESCE(sort_order, 0)
                  FROM check_items
                  WHERE subject_id = ?
                  ORDER BY sort_order ASC, id ASC",
@@ -1162,10 +1077,11 @@ fn load_subject_tree(conn: &Connection, subject_id: i64) -> Result<Vec<UnitNode>
                     subject_id: r.get(3)?,
                     tag: r.get(4)?,
                     content: r.get(5)?,
-                    note: r.get(6)?,
-                    checked: r.get(7)?,
-                    review_count: r.get(8)?,
-                    sort_order: r.get(9)?,
+                    detail: r.get(6)?,
+                    note: r.get(7)?,
+                    checked: r.get(8)?,
+                    review_count: r.get(9)?,
+                    sort_order: r.get(10)?,
                 })
             })
             .map_err(|e| format!("读取知识点失败: {e}"))?;
@@ -1233,12 +1149,19 @@ mod tests {
         let boot = db.bootstrap(None).expect("bootstrap");
         assert_eq!(boot.subjects.len(), 8);
         let total: i64 = boot.subjects.iter().map(|s| s.total_items).sum();
-        assert_eq!(total, 228);
+        assert_eq!(total, 248);
 
         let sid = boot.active_subject_id.unwrap();
         let bundle_all = db.export_bundle(Some(sid), false).expect("export bundle");
         assert_eq!(bundle_all.len(), 1);
-        assert_eq!(bundle_all[0].total_items, 68);
+        assert_eq!(bundle_all[0].total_items, 88);
+
+        // Verify Chinese lesson details are loaded
+        let lesson1_words = &boot.tree[0].lessons[0].items[0];
+        assert!(lesson1_words.detail.contains("酝酿(yùn niàng)"));
+        let lesson1_lit = &boot.tree[0].lessons[0].items[1];
+        assert!(lesson1_lit.detail.contains("字佩弦"));
+
         let uid = db.create_unit(sid, "测试单元").expect("create unit");
         let lid = db
             .create_lesson(
@@ -1253,7 +1176,7 @@ mod tests {
             .expect("create lesson")
             .unwrap();
         let iid = db
-            .create_item(lid, "背诵", "补充背诵句", "易错字")
+            .create_item(lid, "背诵", "补充背诵句", "【考点对照】\n重点字形检查", "易错字")
             .expect("create item")
             .unwrap();
 
@@ -1262,8 +1185,9 @@ mod tests {
 
         let outline = db.export_outline(sid).expect("export outline");
         assert!(outline.contains("补充背诵句"));
+        assert!(outline.contains("重点字形检查"));
 
-        // Re-sync outline preserves checked status
+        // Re-sync outline preserves checked status, note, and detail
         db.sync_outline(sid, &outline).expect("sync outline");
         let boot2 = db.bootstrap(Some(sid)).expect("bootstrap2");
         let preserved = boot2
@@ -1275,6 +1199,19 @@ mod tests {
             .expect("preserved item");
         assert_eq!(preserved.checked, 1);
         assert_eq!(preserved.note, "易错字");
+        assert_eq!(preserved.detail, "【考点对照】\n重点字形检查");
+
+        db.update_item(preserved.id, None, None, Some("更新后的对照"), None)
+            .expect("update detail");
+        let boot3 = db.bootstrap(Some(sid)).expect("bootstrap3");
+        let updated = boot3
+            .tree
+            .iter()
+            .flat_map(|u| u.lessons.iter())
+            .flat_map(|l| l.items.iter())
+            .find(|i| i.content == "补充背诵句")
+            .expect("updated item");
+        assert_eq!(updated.detail, "更新后的对照");
 
         db.delete_unit(uid).expect("cleanup unit");
         let _ = std::fs::remove_file(&p);
