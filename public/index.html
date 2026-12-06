@@ -2,1763 +2,455 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="全科复习清单" />
-  <title>学科复习防漏清单 · 大连初中专版 | study.coderli.com</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知识点复习清单</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    html { scroll-behavior: smooth; }
-    body { -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .check-anim { transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
-    .check-anim:active { transform: scale(0.92); }
-    /* 四档全局字号缩放 */
-    html[data-font-scale="sm"] { font-size: 14px; }
-    html[data-font-scale="md"] { font-size: 16px; }
-    html[data-font-scale="lg"] { font-size: 17.5px; }
-    html[data-font-scale="xl"] { font-size: 19px; }
-  </style>
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-5L9P03RR0R"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-5L9P03RR0R');
-  </script>
-  <!-- 百度统计 -->
-  <script>
-    var _hmt = _hmt || [];
-    (function() {
-      var hm = document.createElement("script");
-      hm.src = "https://hm.baidu.com/hm.js?c38895d905174718ae7d95e42ce528c7";
-      var s = document.getElementsByTagName("script")[0]; 
-      s.parentNode.insertBefore(hm, s);
-    })();
-  </script>
+  <link rel="stylesheet" href="/style.css" />
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen selection:bg-emerald-500 selection:text-white transition-colors duration-200">
+<body>
+  <div class="app-shell">
+    <!-- 顶部主栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="/favicon.svg" alt="" width="24" height="24" class="brand-icon" />
+        <h1 class="brand-title">知识点复习清单</h1>
+        <span id="overallBadge" class="overall-badge">
+          <span class="overall-dot" aria-hidden="true"></span>
+          <span id="overallText">加载中…</span>
+        </span>
+      </div>
 
-  <!-- 顶部常驻导航栏 -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <!-- 左侧标题与总进度 -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      <div class="topbar-actions">
+        <button type="button" id="btnToggleEdit" class="top-btn" aria-pressed="false">
+          <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
           </svg>
+          <span id="editBtnLabel">编辑清单</span>
+        </button>
+
+        <button type="button" id="btnOpenOutline" class="top-btn">
+          <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
+          </svg>
+          <span>大纲编辑</span>
+        </button>
+
+        <button type="button" id="btnOpenExport" class="top-btn">
+          <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>导出</span>
+        </button>
+
+        <button type="button" id="btnPrint" class="top-btn">
+          <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          <span>直接打印</span>
+        </button>
+
+        <button type="button" id="btnOpenSubjects" class="top-btn">
+          <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span>学科管理</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 下划线学科标签栏 -->
+    <nav class="subject-strip" aria-label="学科切换">
+      <div id="subjectTabs" class="subject-tabs" role="tablist"></div>
+    </nav>
+
+    <!-- 筛选、搜索与学科进度一体控制条 -->
+    <section class="subbar" aria-label="筛选与进度">
+      <div class="subbar-left">
+        <div class="segmented" role="group" aria-label="状态筛选">
+          <button type="button" class="seg-btn is-active" data-filter="all">
+            全部 <span id="countAll" class="seg-count">0</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="todo">
+            未完成 <span id="countTodo" class="seg-count">0</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="done">
+            已完成 <span id="countDone" class="seg-count">0</span>
+          </button>
         </div>
-        <div class="truncate">
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">学科复习防漏清单</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
-              大连初中专版
-            </span>
+
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            class="search-input"
+            placeholder="搜索课文、字词、拼音、常识…"
+            aria-label="搜索知识点"
+          />
+        </div>
+
+        <button
+          type="button"
+          id="btnToggleAllDetails"
+          class="detail-toggle-btn"
+          commandfor="checklistContainer"
+          command="--toggle-all-details"
+          aria-expanded="false"
+          hidden
+        >
+          <span class="expand-label">展开考点对照</span>
+          <span class="collapse-label">收起考点对照</span>
+        </button>
+      </div>
+
+      <div class="subbar-right">
+        <div class="progress-inline">
+          <div class="progress-meta">
+            <span id="subjectProgressText" class="progress-label">当前学科</span>
+            <span id="subjectProgressPct" class="progress-pct">0%</span>
           </div>
-          <p id="headerSummaryText" class="text-xs text-slate-500 dark:text-slate-400 truncate">正在加载学科复习进度...</p>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="subjectProgressBar">
+            <div id="subjectProgressFill" class="progress-fill"></div>
+          </div>
         </div>
-      </div>
-
-      <!-- 右侧操作按钮组 -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- 维护清单模式开关 -->
-        <button id="btnToggleEditMode" onclick="toggleEditMode()" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5 shadow-sm">
-          <span>✏️</span>
-          <span id="editModeLabel">维护清单</span>
-        </button>
-
-        <!-- 大纲文本模式（批量导入导出） -->
-        <button onclick="openOutlineModal()" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition flex items-center gap-1.5">
-          <span>📄</span>
-          <span class="hidden sm:inline">大纲导入/编辑</span>
-        </button>
-
-        <!-- 开启新一轮复习 -->
-        <button onclick="openResetRoundModal()" title="归档当前进度并开启新一轮复习" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition flex items-center gap-1">
-          <span>🔄</span>
-          <span class="hidden lg:inline">新轮次</span>
-        </button>
-
-        <!-- 字号切换 -->
-        <button onclick="cycleFontScale()" title="切换字号大小 (适配手机/iPad/电脑)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
-          <span id="fontScaleLabel">A</span>
-        </button>
-
-        <!-- 亮暗主题切换 -->
-        <button onclick="toggleTheme()" title="切换亮色/暗色护眼模式" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-sm hover:bg-slate-100 dark:hover:bg-slate-700">
-          <span id="themeIcon">🌙</span>
-        </button>
-
-        <!-- 锁定退出按钮 -->
-        <button onclick="logoutAndLock()" title="锁定访问口令" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-sm hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 dark:text-slate-300">
-          <span>🔒</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5 pb-16">
-
-    <!-- 1. 学科横向切换栏（支持 iPhone / iPad 触控滑动） -->
-    <section>
-      <div class="flex items-center justify-between mb-2.5 px-0.5">
-        <div class="flex items-center gap-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">当前复习学科</h2>
-          <span class="hidden sm:inline text-xs text-slate-400 dark:text-slate-500">· 点击知识点查看教材原文与答案，右侧按钮直接判定</span>
-        </div>
-        <button onclick="openSubjectManagerModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 transition flex items-center gap-1 cursor-pointer">
-          <span>⚙️ 学科显隐管理</span>
-        </button>
-      </div>
-      <div id="subjectTabsContainer" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
-        <!-- 动态渲染学科卡片 -->
       </div>
     </section>
 
-    <!-- 2. 维护模式提示条（仅在开启“维护清单”时显示） -->
-    <section id="editModeBanner" class="hidden rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-3.5 sm:p-4 shadow-md">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-2.5">
-          <span class="text-xl">🛠️</span>
-          <div>
-            <h3 class="font-bold text-sm sm:text-base">当前处于「清单维护模式」</h3>
-            <p class="text-xs text-indigo-100">您可以直接在下方新增章节、新增小节，或点击顶部「📄 大纲导入/编辑」批量修改。</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="openAddUnitModal()" class="px-3 py-1.5 rounded-lg bg-white text-indigo-700 font-bold text-xs sm:text-sm shadow hover:bg-indigo-50 transition">
-            + 新增章节
-          </button>
-          <button onclick="openTemplateModal()" class="px-3 py-1.5 rounded-lg bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/30 text-white font-semibold text-xs sm:text-sm transition">
-            📋 模板管理
-          </button>
-          <button onclick="toggleEditMode()" class="px-3 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white text-xs sm:text-sm">
-            完成退出
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. iOS/iPadOS 风格分段筛选与搜索控制面板 -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3.5">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- iOS 分段控制器 (Segmented Control) -->
-        <div class="grid grid-cols-4 sm:inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 gap-1">
-          <button onclick="setFilterMode('all')" id="filterBtn-all" class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-center cursor-pointer">
-            全部 <span id="count-all" class="ml-0.5 opacity-80">0</span>
-          </button>
-          <button onclick="setFilterMode('todo')" id="filterBtn-todo" class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-center cursor-pointer">
-            待查 <span id="count-todo" class="ml-0.5 opacity-80">0</span>
-          </button>
-          <button onclick="setFilterMode('starred')" id="filterBtn-starred" class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-center cursor-pointer">
-            ⭐ 关注 <span id="count-starred" class="ml-0.5 opacity-80">0</span>
-          </button>
-          <button onclick="setFilterMode('done')" id="filterBtn-done" class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-center cursor-pointer">
-            ✅ 通过 <span id="count-done" class="ml-0.5 opacity-80">0</span>
-          </button>
+    <!-- 主体双栏工作区 -->
+    <div class="workspace">
+      <aside class="sidebar" aria-label="章节目录">
+        <div class="sidebar-head">
+          <span class="sidebar-title">章节目录</span>
+          <button type="button" id="btnAddUnitAside" class="link-btn">+ 单元</button>
         </div>
 
-        <!-- 搜索框与自动折叠开关 -->
-        <div class="flex items-center gap-2.5">
-          <div class="relative flex-1 md:w-64">
-            <input
-              id="searchInput"
-              type="text"
-              oninput="handleSearchInput(this.value)"
-              placeholder="搜索概念、定理、易错点、真题..."
-              class="w-full pl-8 pr-7 py-2 rounded-xl text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
-            />
-            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔎</span>
-            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">✕</button>
-          </div>
+        <nav id="unitNav" class="unit-nav"></nav>
 
-          <label class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none shrink-0">
-            <input type="checkbox" id="autoCollapseDoneToggle" onchange="toggleAutoCollapseDone(this.checked)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4" />
-            <span>自动收起已全过小节</span>
-          </label>
+        <div class="sidebar-foot">
+          <button type="button" id="btnQuickExportMd" class="foot-btn">
+            <svg class="foot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span>导出 Markdown</span>
+          </button>
+          <button type="button" id="btnQuickPrint" class="foot-btn">
+            <svg class="foot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>打印本学科</span>
+          </button>
         </div>
-      </div>
-
-      <!-- 当前学科总进度条 -->
-      <div>
-        <div class="flex items-center justify-between text-xs mb-1.5">
-          <span id="activeSubjectTitleBar" class="font-bold text-slate-700 dark:text-slate-200 truncate">当前学科进度</span>
-          <span id="activeSubjectPercentBar" class="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">0%</span>
-        </div>
-        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div id="activeSubjectProgressFill" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- iPhone / iPad 竖屏专属：章节横向快速定位胶囊栏 -->
-      <div id="mobileUnitQuickNav" class="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100 dark:border-slate-800/80">
-        <!-- 动态渲染章节快速跳转胶囊 -->
-      </div>
-    </section>
-
-    <!-- 4. 主体双栏区：左侧单元快速导航（电脑/iPad横屏可见） + 右侧课文与检查点树 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- 左侧单元目录导航（桌面端与iPad横屏常驻吸顶） -->
-      <aside class="hidden lg:block lg:col-span-3 sticky top-20 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm max-h-[calc(100vh-6rem)] overflow-y-auto">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">单元目录导航</h3>
-          <button onclick="openAddUnitModal()" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium">+ 新增单元</button>
-        </div>
-        <nav id="unitSidebarNav" class="space-y-1.5">
-          <!-- 动态渲染单元导航 -->
-        </nav>
       </aside>
 
-      <!-- 右侧核心复习清单树 -->
-      <section id="checklistMainContainer" class="lg:col-span-9 space-y-5">
-        <!-- 动态渲染单元 -> 课文/小节 -> 检查点 -->
-      </section>
-    </div>
-
-  </main>
-
-  <!-- ==========================================
-       弹窗 1：大纲文本批量导入/导出编辑器（核心可维护性神器）
-       ========================================== -->
-  <div id="outlineModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
-            <span>📄</span>
-            <span id="outlineModalTitle">学科复习大纲文本编辑器</span>
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            预置清单与您自己维护的清单均采用此标准格式：<code># 单元名</code>、<code>## 课文/小节名</code>、<code>- [分类] 检查项内容</code>。修改文本后保存，已打钩状态会自动保留！
-          </p>
+      <main id="mainCanvas" class="canvas">
+        <!-- 打印专用页头（屏幕隐藏，仅打印显示） -->
+        <div id="printHeader" class="print-header">
+          <div class="print-title-row">
+            <div id="printSubjectTitle" class="print-subject-title">知识点复习清单</div>
+            <div id="printDate" class="print-meta"></div>
+          </div>
+          <div id="printProgressMeta" class="print-submeta"></div>
         </div>
-        <button onclick="closeOutlineModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white">✕</button>
-      </div>
-      <div class="p-4 sm:p-5 flex-1 overflow-y-auto space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-100 dark:bg-slate-800/70 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300">
-          <span>💡 语法示例：<code># 第一单元</code> 换行 <code>## 第1课《春》</code> 换行 <code>- [字词] 重点字词听写</code></span>
-          <button onclick="copyOutlineText()" class="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline">📋 一键复制全文备份</button>
-        </div>
-        <textarea
-          id="outlineTextarea"
-          rows="16"
-          class="w-full font-mono text-xs sm:text-sm p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none leading-relaxed"
-          placeholder="# 第一单元&#10;## 第1课 课文标题&#10;- [字音字形] 检查点内容..."
-        ></textarea>
-      </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-end gap-2.5">
-        <button onclick="closeOutlineModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">取消</button>
-        <button onclick="saveOutlineModal()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow">💾 保存并同步到复习树</button>
-      </div>
+
+        <div id="checklistContainer" class="checklist-inner" aria-label="知识点清单"></div>
+      </main>
     </div>
   </div>
 
-  <!-- ==========================================
-       弹窗 2：新增课文/小节（支持一键套用学科模板）
-       ========================================== -->
-  <div id="addLessonModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900 dark:text-white">➕ 新增课文 / 小节</h3>
-        <button onclick="closeAddLessonModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <input type="hidden" id="addLessonUnitId" />
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">课文 / 小节名称</label>
-          <input id="addLessonTitleInput" type="text" placeholder="例如：第25课《活板》 或 4.3 角平分线模型" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" />
+  <!-- 常用分类候选 -->
+  <datalist id="tagSuggestions">
+    <option value="字词"></option>
+    <option value="拓展字词"></option>
+    <option value="文言字词"></option>
+    <option value="文学常识"></option>
+    <option value="文化常识"></option>
+    <option value="背诵"></option>
+    <option value="概念"></option>
+    <option value="法则"></option>
+    <option value="易错"></option>
+    <option value="单词"></option>
+    <option value="短语"></option>
+    <option value="语法"></option>
+    <option value="课文/写作"></option>
+    <option value="核心史实"></option>
+    <option value="意义/制度"></option>
+    <option value="核心观点"></option>
+    <option value="必背要点"></option>
+    <option value="核心概念"></option>
+    <option value="识图/规律"></option>
+    <option value="实验/对比"></option>
+  </datalist>
+
+  <!-- 弹窗 1：编辑知识点 -->
+  <dialog id="itemDialog" class="modal" closedby="any" aria-labelledby="itemDialogTitle">
+    <form id="itemForm" class="modal-box" method="dialog">
+      <header class="modal-header">
+        <h1 id="itemDialogTitle" class="modal-title">编辑知识点</h1>
+        <button type="button" class="icon-close" data-close-dialog="itemDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <input type="hidden" id="itemFormId" />
+        <input type="hidden" id="itemFormLessonId" />
+        <div class="field">
+          <label for="itemFormTag">分类标签</label>
+          <input id="itemFormTag" type="text" list="tagSuggestions" placeholder="如：字词、文学常识、文化常识、背诵" required />
+          <div class="chip-row" id="itemTagChips">
+            <button type="button" class="chip" data-pick-tag="字词">字词</button>
+            <button type="button" class="chip" data-pick-tag="拓展字词">拓展字词</button>
+            <button type="button" class="chip" data-pick-tag="文学常识">文学常识</button>
+            <button type="button" class="chip" data-pick-tag="文化常识">文化常识</button>
+            <button type="button" class="chip" data-pick-tag="背诵">背诵</button>
+            <button type="button" class="chip" data-pick-tag="概念">概念</button>
+            <button type="button" class="chip" data-pick-tag="法则">法则</button>
+            <button type="button" class="chip" data-pick-tag="易错">易错</button>
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">一键套用复习项模板（免打字自动生成子项）</label>
-          <select id="addLessonTemplateSelect" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none">
-            <!-- 动态填充当前学科模板 -->
-          </select>
+        <div class="field">
+          <label for="itemFormContent">知识点内容</label>
+          <textarea id="itemFormContent" rows="2" placeholder="输入需要复习掌握的要点概要…" required autofocus></textarea>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">额外补充检查项（可选，每行一条，支持 <code>[标签] 内容</code>）</label>
-          <textarea id="addLessonCustomItems" rows="4" placeholder="[字音字形] 重点生字听写&#10;[背诵默写] 核心段落背诵" class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none"></textarea>
+        <div class="field">
+          <label for="itemFormDetail">考点对照详情（可选，供家长展开核对）</label>
+          <textarea id="itemFormDetail" rows="5" placeholder="例如：&#10;【字音字形核对】&#10;酝酿(yùn niàng) · 应和(yìng hè)&#10;【易错提醒】&#10;· 应和读 yìng hè，勿读 hé"></textarea>
+        </div>
+        <div class="field">
+          <label for="itemFormNote">备注（可选）</label>
+          <input id="itemFormNote" type="text" placeholder="例如：易错字、多音字或需要二刷的原因…" />
         </div>
       </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end gap-2">
-        <button onclick="closeAddLessonModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 dark:border-slate-700">取消</button>
-        <button onclick="submitAddLesson()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">确认添加</button>
+      <footer class="modal-footer modal-footer-between">
+        <button type="button" id="btnDeleteItemInModal" class="btn btn-danger-ghost">删除</button>
+        <div class="footer-right">
+          <button type="button" class="btn btn-secondary" data-close-dialog="itemDialog">取消</button>
+          <button type="submit" value="save" class="btn btn-primary">保存</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 2：新增课文 / 章节 -->
+  <dialog id="lessonDialog" class="modal" closedby="any" aria-labelledby="lessonDialogTitle">
+    <form id="lessonForm" class="modal-box" method="dialog">
+      <header class="modal-header">
+        <h1 id="lessonDialogTitle" class="modal-title">新增课文 / 小节</h1>
+        <button type="button" class="icon-close" data-close-dialog="lessonDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <input type="hidden" id="lessonFormUnitId" />
+        <div class="field">
+          <label for="lessonFormTitle">课文 / 小节名称</label>
+          <input id="lessonFormTitle" type="text" placeholder="例如：第1课《春》（朱自清）" required autofocus />
+        </div>
+        <div class="field">
+          <span class="field-label">快捷初始化检查项（可多选）</span>
+          <div class="preset-checks">
+            <label class="preset-check"><input type="checkbox" name="preset" value="[字词] 重点生字词读音、字形与词义听写" checked /> 字词</label>
+            <label class="preset-check"><input type="checkbox" name="preset" value="[文学常识] 作者简介、代表作与文体常识" checked /> 文学常识</label>
+            <label class="preset-check"><input type="checkbox" name="preset" value="[背诵] 重点段落 / 诗句背诵与默写" checked /> 背诵</label>
+            <label class="preset-check"><input type="checkbox" name="preset" value="[概念] 本节核心概念与定义掌握" /> 概念</label>
+            <label class="preset-check"><input type="checkbox" name="preset" value="[法则] 核心公式与运算步骤掌握" /> 法则</label>
+            <label class="preset-check"><input type="checkbox" name="preset" value="[易错] 常见易错点复盘" /> 易错</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="lessonFormExtra">自定义补充项（可选，每行一条，支持 <code>[分类] 内容</code>）</label>
+          <textarea id="lessonFormExtra" rows="3" placeholder="[字词] 酝酿、朗润、抖擞&#10;[背诵] 全文背诵默写"></textarea>
+        </div>
       </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="lessonDialog">取消</button>
+        <button type="submit" value="save" class="btn btn-primary">确认添加</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 3：通用文本输入 -->
+  <dialog id="textDialog" class="modal modal-sm" closedby="any" aria-labelledby="textDialogTitle">
+    <form id="textForm" class="modal-box" method="dialog">
+      <header class="modal-header">
+        <h1 id="textDialogTitle" class="modal-title">输入名称</h1>
+        <button type="button" class="icon-close" data-close-dialog="textDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="field">
+          <label for="textFormInput" id="textDialogLabel">名称</label>
+          <input id="textFormInput" type="text" required autofocus />
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="textDialog">取消</button>
+        <button type="submit" value="save" class="btn btn-primary">确定</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 4：删除 / 重置确认 -->
+  <dialog id="confirmDialog" class="modal modal-sm" closedby="any" aria-labelledby="confirmDialogTitle">
+    <form id="confirmForm" class="modal-box" method="dialog">
+      <header class="modal-header">
+        <h1 id="confirmDialogTitle" class="modal-title">确认操作</h1>
+        <button type="button" class="icon-close" data-close-dialog="confirmDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <p id="confirmDialogMessage" class="confirm-text"></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="confirmDialog" autofocus>取消</button>
+        <button type="submit" value="confirm" id="confirmDialogSubmit" class="btn btn-danger">确认删除</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 5：Markdown 大纲批量编辑 -->
+  <dialog id="outlineDialog" class="modal modal-lg" closedby="any" aria-labelledby="outlineDialogTitle">
+    <form id="outlineForm" class="modal-box" method="dialog">
+      <header class="modal-header">
+        <div>
+          <h1 id="outlineDialogTitle" class="modal-title">大纲批量编辑</h1>
+          <p class="modal-sub">格式：<code># 单元</code> / <code>## 课文</code> / <code>- [分类] 内容 || 考点对照</code>（保存时自动保留已有勾选状态）</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="outlineDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <textarea id="outlineTextarea" class="outline-editor" rows="18" spellcheck="false" autofocus></textarea>
+      </div>
+      <footer class="modal-footer modal-footer-between">
+        <button type="button" id="btnCopyOutline" class="btn btn-secondary">复制全文</button>
+        <div class="footer-right">
+          <button type="button" class="btn btn-secondary" data-close-dialog="outlineDialog">取消</button>
+          <button type="submit" value="save" class="btn btn-primary">保存并同步</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 6：导出清单 -->
+  <dialog id="exportDialog" class="modal" closedby="any" aria-labelledby="exportDialogTitle">
+    <div class="modal-box">
+      <header class="modal-header">
+        <div>
+          <h1 id="exportDialogTitle" class="modal-title">导出复习清单</h1>
+          <p class="modal-sub">导出文件默认保存到下载目录并自动定位，便于留档、发给家长或纸质打印。</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="exportDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="export-options">
+          <div class="field">
+            <span class="field-label">导出范围</span>
+            <div class="radio-row">
+              <label class="radio-pill">
+                <input type="radio" name="exportScope" value="current" checked />
+                <span id="exportCurrentLabel">当前学科</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="exportScope" value="all" />
+                <span>全部可见学科</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">条目筛选</span>
+            <div class="radio-row">
+              <label class="radio-pill">
+                <input type="radio" name="exportFilter" value="all" checked />
+                <span>全部知识点</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="exportFilter" value="todo" />
+                <span>仅未完成项（考前冲刺）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">考点对照详情</span>
+            <div class="radio-row">
+              <label class="radio-pill">
+                <input type="radio" name="exportDetail" value="1" checked />
+                <span>包含拼音与常识对照（家长检查版）</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="exportDetail" value="0" />
+                <span>仅清单标题（精简勾画版）</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="export-cards">
+          <button type="button" class="export-card" data-export-format="md" autofocus>
+            <div class="export-card-title">Markdown 清单 (.md)</div>
+            <div class="export-card-desc">带 <code>- [x]</code> / <code>- [ ]</code> 勾选状态，适合 Obsidian / Notion / 文本备份</div>
+          </button>
+
+          <button type="button" class="export-card" data-export-format="html">
+            <div class="export-card-title">A4 打印版网页 (.html)</div>
+            <div class="export-card-desc">独立离线单文件，可直接双击打开或发微信/电脑打印纸质复习表</div>
+          </button>
+
+          <button type="button" class="export-card" data-export-format="csv">
+            <div class="export-card-title">Excel 表格 (.csv)</div>
+            <div class="export-card-desc">UTF-8 BOM 编码，Excel 直接打开不乱码，按学科/单元/课文分列</div>
+          </button>
+        </div>
+      </div>
+      <footer class="modal-footer modal-footer-between">
+        <button type="button" id="btnCopyExportMd" class="btn btn-secondary">复制 Markdown</button>
+        <div class="footer-right">
+          <button type="button" id="btnPrintFromExport" class="btn btn-secondary">直接打印</button>
+          <button type="button" class="btn btn-primary" data-close-dialog="exportDialog">完成</button>
+        </div>
+      </footer>
     </div>
-  </div>
+  </dialog>
 
-  <!-- ==========================================
-       弹窗 2.5：知识点详情与家长对照检查卡（适配 iPhone 底部抽屉 & iPad 居中卡片）
-       ========================================== -->
-  <div id="itemDetailModal" onclick="if(event.target===this)closeItemDetailModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5">
-    <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-4xl w-full sm:w-[92vw] lg:w-[920px] max-h-[94vh] sm:max-h-[92vh] flex flex-col border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <!-- 顶部栏 -->
-      <div class="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 flex items-start justify-between gap-3">
-        <div class="space-y-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="detailModalBadge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold border">概念</span>
-            <span id="detailModalBreadcrumb" class="text-xs text-slate-500 dark:text-slate-400 truncate"></span>
+  <!-- 弹窗 7：学科管理 -->
+  <dialog id="subjectDialog" class="modal" closedby="any" aria-labelledby="subjectDialogTitle">
+    <div class="modal-box">
+      <header class="modal-header">
+        <h1 id="subjectDialogTitle" class="modal-title">学科管理</h1>
+        <button type="button" class="icon-close" data-close-dialog="subjectDialog" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div id="subjectManagerList" class="subject-manager-list"></div>
+
+        <form id="addSubjectForm" class="add-subject-form">
+          <div class="add-subject-title">新增学科</div>
+          <div class="add-subject-grid">
+            <input id="newSubjectName" type="text" placeholder="学科名（如：七下·语文）" required />
+            <input id="newSubjectVersion" type="text" placeholder="版本备注（可选）" />
+            <button type="submit" class="btn btn-primary">添加</button>
           </div>
-          <h3 id="detailModalTitle" class="font-extrabold text-base sm:text-xl text-slate-900 dark:text-white leading-snug"></h3>
-        </div>
-        <button onclick="closeItemDetailModal()" class="w-9 h-9 rounded-full bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-300 shrink-0 text-sm font-bold cursor-pointer">✕</button>
+        </form>
       </div>
-
-      <!-- 中部结构化详情内容区（原文定义/定理 + 家长抽查提问 + 标准答案对照） -->
-      <div class="p-5 sm:p-7 flex-1 min-h-0 overflow-y-auto space-y-4">
-        <div id="detailModalBody" class="space-y-3.5 text-sm sm:text-base leading-relaxed">
-          <!-- 动态解析渲染结构化区块 -->
-        </div>
-
-        <!-- 家长当面检查记录框 -->
-        <div class="pt-3.5 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-              <span>📝</span>
-              <span>检查情况记录（随手记下卡壳点或错因）：</span>
-            </label>
-            <button onclick="openEditFromDetailModal()" class="text-xs text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 underline cursor-pointer">
-              ✏️ 修改原文
-            </button>
-          </div>
-          <div class="flex gap-2">
-            <textarea
-              id="detailModalNoteInput"
-              rows="2"
-              placeholder="例如：概念背熟了，但被问到 c=0 时漏答，周末重测..."
-              class="flex-1 px-3.5 py-2.5 rounded-xl text-sm bg-blue-50/50 dark:bg-slate-950 border border-blue-200 dark:border-slate-700 focus:border-blue-500 focus:outline-none leading-relaxed"
-            ></textarea>
-            <button onclick="saveDetailModalNote()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shrink-0 shadow-xs cursor-pointer">
-              保存记录
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 底部大尺寸判定与连续抽查操作栏（专为 iPad / iPhone 单手连查优化） -->
-      <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div class="grid grid-cols-2 sm:flex items-center gap-2.5">
-          <button id="detailBtnPass" onclick="toggleCheckInDetailModal()" class="px-5 py-3 rounded-xl text-sm font-extrabold border-2 transition flex items-center justify-center gap-1.5 cursor-pointer">
-            ✅ 通过
-          </button>
-          <button id="detailBtnStar" onclick="toggleStarInDetailModal()" class="px-5 py-3 rounded-xl text-sm font-extrabold border-2 transition flex items-center justify-center gap-1.5 cursor-pointer">
-            ⭐ 关注
-          </button>
-        </div>
-        <div class="flex items-center justify-between sm:justify-end gap-2">
-          <button onclick="navigateDetailItem(-1)" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 cursor-pointer">
-            ← 上一题
-          </button>
-          <button onclick="navigateDetailItem(1)" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 cursor-pointer">
-            下一题 →
-          </button>
-          <button onclick="closeItemDetailModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 cursor-pointer">
-            关闭
-          </button>
-        </div>
-      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="subjectDialog">完成</button>
+      </footer>
     </div>
-  </div>
+  </dialog>
 
-  <!-- ==========================================
-       弹窗 3：编辑单个检查项或添加随手记备注
-       ========================================== -->
-  <div id="editItemModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900 dark:text-white">📝 记录检查情况 / 编辑知识点</h3>
-        <button onclick="closeEditItemModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-        <input type="hidden" id="editItemId" />
-        <div>
-          <label class="block text-xs font-bold text-blue-600 dark:text-blue-400 mb-1">📝 家长检查记录 / 孩子薄弱点备注（直接显示在列表条目下方）</label>
-          <input id="editItemNote" type="text" placeholder="例如：去括号漏变第2项符号，周末找3道同类题重测！" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-blue-50/60 dark:bg-blue-950/30 border-2 border-blue-300 dark:border-blue-800 focus:border-blue-500 focus:outline-none font-medium" />
-        </div>
-        <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div class="col-span-1">
-            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">分类标签（按序排列）</label>
-            <input id="editItemTag" type="text" placeholder="如：概念" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" />
-          </div>
-          <div class="col-span-2">
-            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">点选标准分类（自动按此顺序排序）</label>
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              <button type="button" onclick="document.getElementById('editItemTag').value='概念'" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold">1. 概念</button>
-              <button type="button" onclick="document.getElementById('editItemTag').value='定理/推理'" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold">2. 定理/推理</button>
-              <button type="button" onclick="document.getElementById('editItemTag').value='易错点'" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">3. 易错点</button>
-              <button type="button" onclick="document.getElementById('editItemTag').value='真题'" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">4. 真题</button>
-            </div>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">知识点简明标题（在列表中显示）</label>
-          <input id="editItemContent" type="text" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">📖 详细信息（教材定义/定理原文、家长抽查提问、标准答案对照）</label>
-          <textarea id="editItemDetail" rows="5" placeholder="【教材原文】...&#10;【家长提问】...&#10;【标准答案】..." class="w-full px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:outline-none leading-relaxed"></textarea>
-        </div>
-      </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-between">
-        <button onclick="deleteItemFromModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">🗑️ 删除此条</button>
-        <div class="flex gap-2">
-          <button onclick="closeEditItemModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 dark:border-slate-700">取消</button>
-          <button onclick="submitEditItem()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">💾 保存</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- ==========================================
-       弹窗 4：学科与教材版本管理（支持显示/隐藏/新增学科）
-       ========================================== -->
-  <div id="subjectManagerModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">⚙️ 学科与教材版本管理</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">可随时隐藏不需要的教材版本（如数学二选一），或新增下学期/新年级学科清单。</p>
-        </div>
-        <button onclick="closeSubjectManagerModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-5 flex-1 overflow-y-auto space-y-5">
-        <div id="subjectManagerList" class="space-y-2">
-          <!-- 动态渲染所有学科开关 -->
-        </div>
-        <div class="border-t border-slate-200 dark:border-slate-800 pt-4">
-          <h4 class="font-bold text-sm mb-3 text-slate-800 dark:text-slate-200">➕ 新增自定义学科清单（如：七下·语文 / 八上·物理 / 期末错题专项）</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-2.5">
-            <input id="newSubName" type="text" placeholder="学科名称 (如: 八上·物理)" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
-            <input id="newSubVersion" type="text" placeholder="版本备注 (如: 人教版)" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
-            <input id="newSubIcon" type="text" placeholder="图标Emoji (如: ⚡)" value="📘" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
-          </div>
-          <button onclick="createNewSubject()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
-            + 创建新学科
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       弹窗 5：开启新一轮复习（重置勾选但保留星标薄弱项）
-       ========================================== -->
-  <div id="resetRoundModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900 dark:text-white">🔄 开启新一轮复习</h3>
-        <button onclick="closeResetRoundModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">✕</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          考前二刷或期末总复习时，可以将当前学科已打钩的记录归档，并重置为「未打钩」状态重新过一遍筛子。
-        </p>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">本轮归档名称</label>
-          <input id="resetRoundNameInput" type="text" value="期中/期末一轮复习归档" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
-        </div>
-        <label class="flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
-          <input type="checkbox" id="resetKeepStarred" checked class="rounded text-emerald-600 w-4 h-4" />
-          <span>保留 <strong>⭐ 重点需二刷</strong> 标记与易错点笔记（强烈推荐）</span>
-        </label>
-        <div id="roundsHistoryBox" class="pt-2 border-t border-slate-200 dark:border-slate-800">
-          <!-- 历史轮次记录 -->
-        </div>
-      </div>
-      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end gap-2">
-        <button onclick="closeResetRoundModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm border border-slate-300 dark:border-slate-700">取消</button>
-        <button onclick="submitResetRound()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white">确认开启新一轮</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       全屏密码访问锁弹窗（未授权时完全遮罩页面）
-       ========================================== -->
-  <div id="authLockOverlay" class="fixed inset-0 z-[100] hidden bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-emerald-500/30">
-        🔒
-      </div>
-      <div>
-        <h2 class="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white">请输入访问密码</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">学科复习防漏清单 · 家庭专属学习空间</p>
-      </div>
-      <div class="space-y-3 text-left">
-        <input
-          id="authPasswordInput"
-          type="password"
-          onkeydown="if(event.key==='Enter')submitAuthLogin()"
-          placeholder="请输入访问口令..."
-          class="w-full px-4 py-3 rounded-xl text-sm sm:text-base bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none text-center tracking-wider font-semibold"
-        />
-        <p id="authErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 text-center font-semibold"></p>
-        <button
-          onclick="submitAuthLogin()"
-          class="w-full py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-500/20 transition"
-        >
-          解锁进入系统
-        </button>
-      </div>
-      <p class="text-[11px] text-slate-400">验证通过后当前设备（手机/iPad/电脑）将自动保持登录状态</p>
-    </div>
-  </div>
-
-  <!-- 轻提示 Toast -->
-  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl"></div>
-
-  <script>
-    // ==========================================
-    // 全局状态管理
-    // ==========================================
-    let state = {
-      subjects: [],
-      activeSubjectId: null,
-      tree: [],
-      templates: [],
-      rounds: [],
-      filterMode: 'all', // 'all' | 'todo' | 'starred' | 'done'
-      searchQuery: '',
-      editMode: false,
-      autoCollapseDone: localStorage.getItem('study_auto_collapse_done') === '1',
-      collapsedLessons: JSON.parse(localStorage.getItem('study_collapsed_lessons') || '{}')
-    };
-
-    // ==========================================
-    // API 封装（自动附带防爬虫安全头与访问密码 Token）
-    // ==========================================
-    async function apiFetch(url, options = {}) {
-      const token = localStorage.getItem('study_auth_token') || '';
-      const method = (options.method || 'GET').toUpperCase();
-      let finalUrl = url;
-      if (method === 'GET') {
-        finalUrl += (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
-      }
-      const headers = Object.assign({
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'Study-Check-Client',
-        'X-Auth-Token': token
-      }, options.headers || {});
-      const res = await fetch(finalUrl, Object.assign({ cache: 'no-store' }, options, { headers }));
-      if (res.status === 401 && url !== '/api/auth/login') {
-        showAuthLockOverlay();
-        throw new Error('需要输入访问密码');
-      }
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: '请求失败' }));
-        throw new Error(err.error || '请求失败');
-      }
-      return res.json();
-    }
-
-    function showAuthLockOverlay() {
-      ['subjectManagerModal', 'outlineModal', 'addLessonModal', 'editItemModal', 'resetRoundModal'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-      const overlay = document.getElementById('authLockOverlay');
-      overlay.classList.remove('hidden');
-      setTimeout(() => {
-        const inp = document.getElementById('authPasswordInput');
-        if (inp) inp.focus();
-      }, 100);
-    }
-
-    async function submitAuthLogin() {
-      const inp = document.getElementById('authPasswordInput');
-      const errEl = document.getElementById('authErrorMsg');
-      const password = (inp.value || '').trim();
-      if (!password) {
-        errEl.textContent = '请输入访问密码';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      try {
-        errEl.classList.add('hidden');
-        const data = await apiFetch('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ password })
-        });
-        if (data && data.token) {
-          localStorage.setItem('study_auth_token', data.token);
-          inp.value = '';
-          document.getElementById('authLockOverlay').classList.add('hidden');
-          showToast('🔓 解锁成功！');
-          loadBootstrap();
-        }
-      } catch (e) {
-        errEl.textContent = e.message || '密码错误';
-        errEl.classList.remove('hidden');
-      }
-    }
-
-    function logoutAndLock() {
-      localStorage.removeItem('study_auth_token');
-      showAuthLockOverlay();
-      showToast('🔒 已锁定当前设备');
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toastBox');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
-    }
-
-    // ==========================================
-    // 主题与字号初始化
-    // ==========================================
-    function initAppearance() {
-      const savedTheme = localStorage.getItem('study_theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = savedTheme ? savedTheme === 'dark' : false;
-      document.documentElement.classList.toggle('dark', isDark);
-      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
-
-      const scale = localStorage.getItem('study_font_scale') || 'md';
-      document.documentElement.setAttribute('data-font-scale', scale);
-      updateFontScaleBadge(scale);
-
-      document.getElementById('autoCollapseDoneToggle').checked = state.autoCollapseDone;
-    }
-
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('study_theme', isDark ? 'dark' : 'light');
-      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
-    }
-
-    function cycleFontScale() {
-      const order = ['sm', 'md', 'lg', 'xl'];
-      const curr = document.documentElement.getAttribute('data-font-scale') || 'md';
-      const next = order[(order.indexOf(curr) + 1) % order.length];
-      document.documentElement.setAttribute('data-font-scale', next);
-      localStorage.setItem('study_font_scale', next);
-      updateFontScaleBadge(next);
-      const names = { sm: '紧凑字号', md: '标准字号', lg: '舒适大字 (推荐iPad)', xl: '特大护眼字号' };
-      showToast('已切换为：' + names[next]);
-    }
-
-    function updateFontScaleBadge(scale) {
-      const map = { sm: 'A-', md: 'A', lg: 'A+', xl: 'A++' };
-      document.getElementById('fontScaleLabel').textContent = map[scale] || 'A';
-    }
-
-    // ==========================================
-    // 加载全量学科与当前学科复习树
-    // ==========================================
-    async function loadBootstrap(subjectId = null) {
-      const targetId = subjectId || state.activeSubjectId || localStorage.getItem('study_active_subject_id') || '';
-      const data = await apiFetch(`/api/bootstrap${targetId ? `?subject_id=${targetId}` : ''}`);
-      state.subjects = data.subjects || [];
-      state.activeSubjectId = data.activeSubjectId;
-      state.tree = data.tree || [];
-      state.templates = data.templates || [];
-      state.rounds = data.rounds || [];
-      if (state.activeSubjectId) {
-        localStorage.setItem('study_active_subject_id', state.activeSubjectId);
-      }
-      renderAll();
-    }
-
-    function selectSubject(subjectId) {
-      if (subjectId === state.activeSubjectId) return;
-      loadBootstrap(subjectId);
-    }
-
-    // ==========================================
-    // 渲染主视图
-    // ==========================================
-    function renderAll() {
-      renderHeaderSummary();
-      renderSubjectTabs();
-      renderFilterCounts();
-      renderUnitSidebar();
-      renderChecklistTree();
-    }
-
-    function renderHeaderSummary() {
-      const visibleSubs = state.subjects.filter(s => s.visible === 1);
-      const totalAll = visibleSubs.reduce((a, s) => a + s.total_items, 0);
-      const checkedAll = visibleSubs.reduce((a, s) => a + s.checked_items, 0);
-      const starredAll = visibleSubs.reduce((a, s) => a + s.starred_items, 0);
-      const pct = totalAll > 0 ? Math.round((checkedAll / totalAll) * 100) : 0;
-      document.getElementById('headerSummaryText').textContent =
-        `全科总进度 ${pct}%（已过关 ${checkedAll}/${totalAll} 项 · ⭐ 重点二刷 ${starredAll} 项）`;
-    }
-
-    function renderSubjectTabs() {
-      const container = document.getElementById('subjectTabsContainer');
-      const visibleSubs = state.subjects.filter(s => s.visible === 1);
-
-      container.innerHTML = visibleSubs.map(sub => {
-        const isActive = sub.id === state.activeSubjectId;
-        const pct = sub.total_items > 0 ? Math.round((sub.checked_items / sub.total_items) * 100) : 0;
-        const activeClass = isActive
-          ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/60 ring-2 ring-emerald-500/30 shadow-sm'
-          : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700';
-
-        return `
-          <button
-            onclick="selectSubject(${sub.id})"
-            class="group text-left rounded-2xl p-3 border transition shrink-0 w-44 sm:w-48 flex flex-col justify-between ${activeClass}"
-          >
-            <div class="flex items-start justify-between gap-1">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xl">${escapeHtml(sub.icon || '📘')}</span>
-                <div class="truncate">
-                  <div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(sub.name)}</div>
-                  <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">${escapeHtml(sub.version || '')}</div>
-                </div>
-              </div>
-              ${sub.starred_items > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">⭐${sub.starred_items}</span>` : ''}
-            </div>
-            <div class="mt-2.5">
-              <div class="flex items-center justify-between text-[11px] mb-1">
-                <span class="text-slate-500 dark:text-slate-400">${sub.checked_items}/${sub.total_items} 项</span>
-                <span class="font-bold ${pct === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}">${pct}%</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function renderFilterCounts() {
-      let total = 0, todo = 0, starred = 0, done = 0;
-      for (const u of state.tree) {
-        for (const l of u.lessons) {
-          for (const it of l.items) {
-            total++;
-            if (it.checked === 1) done++;
-            else todo++;
-            if (it.starred === 1) starred++;
-          }
-        }
-      }
-      document.getElementById('count-all').textContent = total;
-      document.getElementById('count-todo').textContent = todo;
-      document.getElementById('count-starred').textContent = starred;
-      document.getElementById('count-done').textContent = done;
-
-      const modes = ['all', 'todo', 'starred', 'done'];
-      for (const m of modes) {
-        const btn = document.getElementById('filterBtn-' + m);
-        if (state.filterMode === m) {
-          btn.className = 'px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold whitespace-nowrap transition text-center bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs cursor-pointer';
-        } else {
-          btn.className = 'px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer';
-        }
-      }
-
-      const activeSub = state.subjects.find(s => s.id === state.activeSubjectId);
-      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      document.getElementById('activeSubjectTitleBar').textContent = activeSub
-        ? `${activeSub.icon} ${activeSub.name}（${activeSub.version || '标准教材'}）复习进度：已过关 ${done} / ${total} 项`
-        : '当前学科复习进度';
-      document.getElementById('activeSubjectPercentBar').textContent = `${pct}%`;
-      document.getElementById('activeSubjectProgressFill').style.width = `${pct}%`;
-    }
-
-    function renderUnitSidebar() {
-      const nav = document.getElementById('unitSidebarNav');
-      const mobileNav = document.getElementById('mobileUnitQuickNav');
-      if (!state.tree.length) {
-        nav.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">暂无单元</div>`;
-        if (mobileNav) mobileNav.innerHTML = '';
-        return;
-      }
-      nav.innerHTML = state.tree.map(u => {
-        const pct = u.total_items > 0 ? Math.round((u.checked_items / u.total_items) * 100) : 0;
-        const isDone = u.total_items > 0 && u.checked_items === u.total_items;
-        return `
-          <a href="#unit-${u.id}" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition group">
-            <span class="truncate text-slate-700 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">${escapeHtml(u.title.replace(/（.*）/, ''))}</span>
-            <span class="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}">
-              ${u.checked_items}/${u.total_items}
-            </span>
-          </a>
-        `;
-      }).join('');
-
-      if (mobileNav) {
-        mobileNav.innerHTML = state.tree.map(u => {
-          const shortTitle = u.title.replace(/（.*）/, '');
-          const isDone = u.total_items > 0 && u.checked_items === u.total_items;
-          return `
-            <a href="#unit-${u.id}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-              isDone
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
-                : 'bg-slate-50 border-slate-200/90 text-slate-700 dark:bg-slate-800/80 dark:border-slate-700 dark:text-slate-200'
-            }">
-              ${escapeHtml(shortTitle)} <span class="opacity-70 font-normal">${u.checked_items}/${u.total_items}</span>
-            </a>
-          `;
-        }).join('');
-      }
-    }
-
-    function getTagBadgeClass(tag) {
-      const t = tag || '';
-      if (t.includes('概念') || t.includes('定义') || t.includes('字词') || t.includes('常识')) {
-        return 'bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border-sky-200 dark:border-sky-800/60';
-      }
-      if (t.includes('定理') || t.includes('推理') || t.includes('法则') || t.includes('性质') || t.includes('公式') || t.includes('公理') || t.includes('原文') || t.includes('背默') || t.includes('句译')) {
-        return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60';
-      }
-      if (t.includes('真题') || t.includes('模型') || t.includes('压轴') || t.includes('统考')) {
-        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
-      }
-      if (t.includes('易错') || t.includes('陷阱') || t.includes('排雷') || t.includes('手法') || t.includes('辨析')) {
-        return 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';
-      }
-      return 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
-    }
-
-    function itemMatchesFilter(item, lessonTitle, unitTitle) {
-      if (state.filterMode === 'todo' && item.checked === 1) return false;
-      if (state.filterMode === 'starred' && item.starred !== 1) return false;
-      if (state.filterMode === 'done' && item.checked !== 1) return false;
-
-      if (state.searchQuery) {
-        const q = state.searchQuery.toLowerCase();
-        const hay = `${unitTitle} ${lessonTitle} ${item.tag} ${item.content} ${item.detail || ''} ${item.note || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    }
-
-    function renderChecklistTree() {
-      const container = document.getElementById('checklistMainContainer');
-      const htmlBlocks = [];
-
-      for (const unit of state.tree) {
-        const lessonBlocks = [];
-        for (const lesson of unit.lessons) {
-          const filteredItems = lesson.items.filter(it => itemMatchesFilter(it, lesson.title, unit.title));
-          if (!state.editMode && filteredItems.length === 0 && (state.filterMode !== 'all' || state.searchQuery)) {
-            continue;
-          }
-
-          const isAllDone = lesson.total_items > 0 && lesson.checked_items === lesson.total_items;
-          const manualCollapse = state.collapsedLessons[lesson.id];
-          const isCollapsed = manualCollapse !== undefined
-            ? manualCollapse
-            : (state.autoCollapseDone && isAllDone && state.filterMode === 'all' && !state.searchQuery);
-
-          const itemsHtml = filteredItems.map(item => {
-            const isChecked = item.checked === 1;
-            const isStarred = item.starred === 1;
-            const hasNote = Boolean(item.note && item.note.trim());
-            const badgeCls = getTagBadgeClass(item.tag);
-            const firstLineDetail = item.detail
-              ? item.detail.split(/\r?\n(?=【)/)[0].replace(/^【[^】]+】\s*/, '').trim()
-              : '';
-
-            return `
-              <div id="item-row-${item.id}" class="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3.5 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition border-b last:border-b-0 border-slate-100 dark:border-slate-800/70 ${isChecked ? 'bg-emerald-50/20 dark:bg-emerald-950/10' : isStarred ? 'bg-amber-50/25 dark:bg-amber-950/10' : ''}">
-                <!-- 左侧知识点主体区域：点击弹出「详细信息与对照检查卡」 -->
-                <div class="flex-1 min-w-0 cursor-pointer pr-1" onclick="openItemDetailModal(${item.id})" title="点击查看教材原文定义、定理内容及对照答案">
-                  <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold border ${badgeCls}">
-                      ${escapeHtml(item.tag || '要点')}
-                    </span>
-                    <span class="text-sm sm:text-base font-bold leading-snug break-words ${isChecked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400'}">
-                      ${escapeHtml(item.content)}
-                    </span>
-                    <span class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/70 dark:border-emerald-800/60">
-                      📖 查看原文与答案 ↗
-                    </span>
-                  </div>
-
-                  ${firstLineDetail ? `
-                    <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-1 line-clamp-2">
-                      ${escapeHtml(firstLineDetail)}
-                    </div>
-                  ` : ''}
-
-                  ${hasNote ? `
-                    <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/70 text-xs font-medium text-blue-800 dark:text-blue-300">
-                      <span>📝 检查记录：</span>
-                      <span>${escapeHtml(item.note)}</span>
-                    </div>
-                  ` : ''}
-                </div>
-
-                <!-- 右侧独立放大、醒目的三大操作按钮区（iPhone 三等分大按钮 / iPad & 电脑横向大按钮） -->
-                <div class="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800/60 shrink-0">
-                  <button
-                    type="button"
-                    onclick="toggleItemCheck(${item.id})"
-                    class="check-anim h-10 sm:h-10 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition flex items-center justify-center gap-1.5 sm:min-w-[88px] cursor-pointer ${
-                      isChecked
-                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs shadow-emerald-600/25'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-600'
-                    }"
-                  >
-                    <span>${isChecked ? '✅' : '○'}</span>
-                    <span>${isChecked ? '已通过' : '通过'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="toggleItemStar(${item.id})"
-                    class="check-anim h-10 sm:h-10 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition flex items-center justify-center gap-1.5 sm:min-w-[88px] cursor-pointer ${
-                      isStarred
-                        ? 'bg-amber-500 border-amber-500 text-white shadow-xs shadow-amber-500/25'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-500 hover:text-amber-600'
-                    }"
-                  >
-                    <span>${isStarred ? '⭐' : '☆'}</span>
-                    <span>${isStarred ? '已关注' : '关注'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="openEditItemModal(${item.id})"
-                    class="check-anim h-10 sm:h-10 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition flex items-center justify-center gap-1.5 sm:min-w-[82px] cursor-pointer ${
-                      hasNote
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs shadow-blue-600/25'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600'
-                    }"
-                  >
-                    <span>📝</span>
-                    <span>${hasNote ? '已记录' : '记录'}</span>
-                  </button>
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          // 维护模式下的行内快速新增检查点输入框
-          const inlineAddBox = state.editMode ? `
-            <div class="p-3 bg-indigo-50/60 dark:bg-indigo-950/30 border-t border-indigo-100 dark:border-indigo-900/50 flex flex-col sm:flex-row gap-2">
-              <input id="quick-tag-${lesson.id}" type="text" placeholder="分类 (如: 字音字形)" value="重点掌握" class="sm:w-32 px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-              <input id="quick-content-${lesson.id}" type="text" onkeydown="if(event.key==='Enter')quickAddItem(${lesson.id})" placeholder="输入新增复习检查项内容，按回车或点右侧添加..." class="flex-1 px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-              <button onclick="quickAddItem(${lesson.id})" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
-                + 添加检查项
-              </button>
-            </div>
-          ` : '';
-
-          lessonBlocks.push(`
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border ${isAllDone ? 'border-emerald-200/90 dark:border-emerald-900/60' : 'border-slate-200/80 dark:border-slate-800'} shadow-xs overflow-hidden">
-              <!-- 课文/小节标题栏 -->
-              <div class="px-3.5 sm:px-4 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" onclick="toggleLessonCollapse(${lesson.id})">
-                  <span class="text-xs text-slate-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}">▼</span>
-                  <h4 class="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 truncate">${escapeHtml(lesson.title)}</h4>
-                  ${isAllDone
-                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300 shrink-0">🎉 已过关</span>`
-                    : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">${lesson.checked_items}/${lesson.total_items}</span>`
-                  }
-                </div>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button
-                    onclick="toggleWholeLesson(${lesson.id}, ${isAllDone ? 0 : 1})"
-                    class="px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                      isAllDone
-                        ? 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                        : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
-                    } transition"
-                  >
-                    ${isAllDone ? '取消全选' : '✓ 本课全过'}
-                  </button>
-                  ${state.editMode ? `
-                    <button onclick="renameLesson(${lesson.id}, '${escapeJsStr(lesson.title)}')" class="p-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200" title="修改课文名">✏️</button>
-                    <button onclick="deleteLesson(${lesson.id}, '${escapeJsStr(lesson.title)}')" class="p-1.5 rounded-lg text-xs bg-rose-50 dark:bg-rose-950/50 text-rose-600 hover:bg-rose-100" title="删除本课">🗑️</button>
-                  ` : ''}
-                </div>
-              </div>
-
-              <!-- 检查项列表 -->
-              <div class="${isCollapsed ? 'hidden' : 'divide-y divide-slate-100 dark:divide-slate-800/60'}">
-                ${itemsHtml || `<div class="p-4 text-xs text-slate-400 text-center">本课暂无匹配的检查项</div>`}
-                ${inlineAddBox}
-              </div>
-            </div>
-          `);
-        }
-
-        if (!state.editMode && lessonBlocks.length === 0) continue;
-
-        const unitPct = unit.total_items > 0 ? Math.round((unit.checked_items / unit.total_items) * 100) : 0;
-        htmlBlocks.push(`
-          <div id="unit-${unit.id}" class="space-y-3 scroll-mt-20">
-            <!-- 单元标题头 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div class="flex items-center gap-2.5">
-                <span class="w-2 h-6 rounded-full bg-emerald-500"></span>
-                <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">${escapeHtml(unit.title)}</h3>
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">（${unit.checked_items}/${unit.total_items} · ${unitPct}%）</span>
-              </div>
-              <div class="flex items-center gap-2">
-                ${state.editMode ? `
-                  <button onclick="openAddLessonModal(${unit.id})" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
-                    + 新增课文/小节
-                  </button>
-                  <button onclick="renameUnit(${unit.id}, '${escapeJsStr(unit.title)}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-medium">改名</button>
-                  <button onclick="deleteUnit(${unit.id}, '${escapeJsStr(unit.title)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-600 text-xs font-medium">删除单元</button>
-                ` : ''}
-              </div>
-            </div>
-
-            <!-- 单元下属课文卡片列表 -->
-            <div class="space-y-3">
-              ${lessonBlocks.join('')}
-            </div>
-          </div>
-        `);
-      }
-
-      if (htmlBlocks.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="text-3xl">🎉</div>
-            <div class="font-bold text-base text-slate-800 dark:text-slate-200">
-              ${state.filterMode === 'todo' ? '太棒了！当前学科所有复习项已全部打钩过关！' : '没有找到匹配的复习条目'}
-            </div>
-            <p class="text-xs text-slate-400">您可以切换顶部的过滤标签，或点击「✏️ 维护清单」添加新的知识点。</p>
-          </div>
-        `;
-      } else {
-        container.innerHTML = htmlBlocks.join('');
-      }
-    }
-
-    // ==========================================
-    // 交互逻辑：打钩、标星、全选、过滤、折叠
-    // ==========================================
-    async function toggleItemCheck(itemId) {
-      // 乐观更新本地状态，保证手机/iPad触控零延迟
-      let targetItem = null;
-      let targetLesson = null;
-      let targetUnit = null;
-      for (const u of state.tree) {
-        for (const l of u.lessons) {
-          for (const it of l.items) {
-            if (it.id === itemId) {
-              targetItem = it;
-              targetLesson = l;
-              targetUnit = u;
-              break;
-            }
-          }
-        }
-      }
-      if (!targetItem) return;
-
-      const delta = targetItem.checked === 1 ? -1 : 1;
-      targetItem.checked = targetItem.checked === 1 ? 0 : 1;
-      if (delta === 1) targetItem.review_count = (targetItem.review_count || 0) + 1;
-      targetLesson.checked_items += delta;
-      targetUnit.checked_items += delta;
-
-      const sub = state.subjects.find(s => s.id === state.activeSubjectId);
-      if (sub) sub.checked_items += delta;
-
-      renderAll();
-
-      try {
-        await apiFetch(`/api/items/${itemId}/toggle`, {
-          method: 'PATCH',
-          body: JSON.stringify({ field: 'checked' })
-        });
-      } catch (e) {
-        showToast('同步失败，正在刷新...');
-        loadBootstrap();
-      }
-    }
-
-    async function toggleItemStar(itemId) {
-      let targetItem = null;
-      let targetLesson = null;
-      let targetUnit = null;
-      for (const u of state.tree) {
-        for (const l of u.lessons) {
-          for (const it of l.items) {
-            if (it.id === itemId) {
-              targetItem = it;
-              targetLesson = l;
-              targetUnit = u;
-              break;
-            }
-          }
-        }
-      }
-      if (!targetItem) return;
-
-      const delta = targetItem.starred === 1 ? -1 : 1;
-      targetItem.starred = targetItem.starred === 1 ? 0 : 1;
-      targetLesson.starred_items += delta;
-      targetUnit.starred_items += delta;
-      const sub = state.subjects.find(s => s.id === state.activeSubjectId);
-      if (sub) sub.starred_items += delta;
-
-      renderAll();
-      showToast(targetItem.starred === 1 ? '⭐ 已加入重点二刷清单' : '已取消重点二刷标记');
-
-      try {
-        await apiFetch(`/api/items/${itemId}/toggle`, {
-          method: 'PATCH',
-          body: JSON.stringify({ field: 'starred' })
-        });
-      } catch (e) {
-        loadBootstrap();
-      }
-    }
-
-    async function toggleWholeLesson(lessonId, checkedVal) {
-      await apiFetch(`/api/lessons/${lessonId}/check-all`, {
-        method: 'POST',
-        body: JSON.stringify({ checked: checkedVal === 1 })
-      });
-      showToast(checkedVal === 1 ? '🎉 本课已全部标记为过关！' : '已重置本课勾选状态');
-      loadBootstrap();
-    }
-
-    function setFilterMode(mode) {
-      state.filterMode = mode;
-      renderAll();
-    }
-
-    function handleSearchInput(val) {
-      state.searchQuery = val.trim();
-      document.getElementById('clearSearchBtn').classList.toggle('hidden', !state.searchQuery);
-      renderChecklistTree();
-    }
-
-    function clearSearch() {
-      document.getElementById('searchInput').value = '';
-      handleSearchInput('');
-    }
-
-    function toggleAutoCollapseDone(checked) {
-      state.autoCollapseDone = checked;
-      localStorage.setItem('study_auto_collapse_done', checked ? '1' : '0');
-      renderChecklistTree();
-    }
-
-    function toggleLessonCollapse(lessonId) {
-      const curr = state.collapsedLessons[lessonId];
-      state.collapsedLessons[lessonId] = !curr;
-      localStorage.setItem('study_collapsed_lessons', JSON.stringify(state.collapsedLessons));
-      renderChecklistTree();
-    }
-
-    // ==========================================
-    // 清单维护模式：可视化增删改与大纲同步
-    // ==========================================
-    function toggleEditMode() {
-      state.editMode = !state.editMode;
-      document.getElementById('editModeBanner').classList.toggle('hidden', !state.editMode);
-      const btn = document.getElementById('btnToggleEditMode');
-      const label = document.getElementById('editModeLabel');
-      if (state.editMode) {
-        btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
-        label.textContent = '退出维护';
-      } else {
-        btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition flex items-center gap-1.5 shadow-sm';
-        label.textContent = '维护清单';
-      }
-      renderChecklistTree();
-    }
-
-    async function openAddUnitModal() {
-      const title = prompt('请输入新增的单元/章节名称（例如：第七单元：期末专题复习）：');
-      if (!title || !title.trim()) return;
-      await apiFetch('/api/units', {
-        method: 'POST',
-        body: JSON.stringify({ subject_id: state.activeSubjectId, title: title.trim() })
-      });
-      showToast('✅ 已新增单元：' + title.trim());
-      loadBootstrap();
-    }
-
-    async function renameUnit(unitId, oldTitle) {
-      const title = prompt('修改单元名称：', oldTitle);
-      if (!title || !title.trim() || title.trim() === oldTitle) return;
-      await apiFetch(`/api/units/${unitId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ title: title.trim() })
-      });
-      showToast('已更新单元名称');
-      loadBootstrap();
-    }
-
-    async function deleteUnit(unitId, title) {
-      if (!confirm(`确定要删除「${title}」及其下属的所有课文和检查项吗？`)) return;
-      await apiFetch(`/api/units/${unitId}`, { method: 'DELETE' });
-      showToast('已删除单元');
-      loadBootstrap();
-    }
-
-    function openAddLessonModal(unitId) {
-      document.getElementById('addLessonUnitId').value = unitId;
-      document.getElementById('addLessonTitleInput').value = '';
-      document.getElementById('addLessonCustomItems').value = '';
-
-      const sel = document.getElementById('addLessonTemplateSelect');
-      const tplOpts = [`<option value="">-- 不套用模板（仅添加下方自定义项） --</option>`];
-      for (const t of state.templates) {
-        tplOpts.push(`<option value="${t.id}" selected>✨ 套用「${escapeHtml(t.name)}」（自动生成 ${t.items.length} 个标准复习项）</option>`);
-      }
-      sel.innerHTML = tplOpts.join('');
-      document.getElementById('addLessonModal').classList.remove('hidden');
-    }
-
-    function closeAddLessonModal() {
-      document.getElementById('addLessonModal').classList.add('hidden');
-    }
-
-    async function submitAddLesson() {
-      const unitId = Number(document.getElementById('addLessonUnitId').value);
-      const title = document.getElementById('addLessonTitleInput').value.trim();
-      const templateId = document.getElementById('addLessonTemplateSelect').value;
-      const customRaw = document.getElementById('addLessonCustomItems').value;
-      if (!title) return alert('请输入课文或小节名称');
-
-      const customItems = customRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      await apiFetch('/api/lessons', {
-        method: 'POST',
-        body: JSON.stringify({
-          unit_id: unitId,
-          title,
-          template_id: templateId ? Number(templateId) : null,
-          custom_items: customItems
-        })
-      });
-      closeAddLessonModal();
-      showToast('✅ 已新增课文/小节：' + title);
-      loadBootstrap();
-    }
-
-    async function renameLesson(lessonId, oldTitle) {
-      const title = prompt('修改课文/小节名称：', oldTitle);
-      if (!title || !title.trim() || title.trim() === oldTitle) return;
-      await apiFetch(`/api/lessons/${lessonId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ title: title.trim() })
-      });
-      loadBootstrap();
-    }
-
-    async function deleteLesson(lessonId, title) {
-      if (!confirm(`确定要删除课文/小节「${title}」吗？`)) return;
-      await apiFetch(`/api/lessons/${lessonId}`, { method: 'DELETE' });
-      showToast('已删除小节');
-      loadBootstrap();
-    }
-
-    async function quickAddItem(lessonId) {
-      const tagEl = document.getElementById(`quick-tag-${lessonId}`);
-      const contentEl = document.getElementById(`quick-content-${lessonId}`);
-      const tag = (tagEl.value || '要点').trim();
-      const content = (contentEl.value || '').trim();
-      if (!content) return alert('请输入检查点内容');
-
-      await apiFetch('/api/items', {
-        method: 'POST',
-        body: JSON.stringify({ lesson_id: lessonId, tag, content })
-      });
-      contentEl.value = '';
-      showToast('✅ 已添加检查项');
-      loadBootstrap();
-    }
-
-    let currentDetailItemId = null;
-
-    function findItemContextById(itemId) {
-      for (const u of state.tree) {
-        for (const l of u.lessons) {
-          for (const it of l.items) {
-            if (it.id === itemId) return { item: it, lesson: l, unit: u };
-          }
-        }
-      }
-      return null;
-    }
-
-    function openItemDetailModal(itemId) {
-      const ctx = findItemContextById(itemId);
-      if (!ctx) return;
-      currentDetailItemId = itemId;
-      const { item, lesson, unit } = ctx;
-
-      const badgeEl = document.getElementById('detailModalBadge');
-      badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-extrabold border ${getTagBadgeClass(item.tag)}`;
-      badgeEl.textContent = item.tag || '要点';
-
-      document.getElementById('detailModalBreadcrumb').textContent = `${unit.title}  ›  ${lesson.title}`;
-      document.getElementById('detailModalTitle').textContent = item.content;
-      document.getElementById('detailModalNoteInput').value = item.note || '';
-
-      // 解析结构化详情内容（按【区块标签】切分，完整保留多行内容）
-      const rawDetail = (item.detail && item.detail.trim()) ? item.detail.trim() : item.content;
-      const sections = rawDetail.split(/\r?\n(?=【)/).map(s => s.trim()).filter(Boolean);
-      const blocksHtml = sections.map(sec => {
-        const headerMatch = sec.match(/^【([^】]+)】/);
-        const headerTitle = headerMatch ? headerMatch[1].trim() : '';
-        const cleanBody = escapeHtml(sec.replace(/^【[^】]+】\s*/, ''));
-        if (sec.startsWith('【教材原文') || sec.startsWith('【教材定理') || sec.startsWith('【必背原文')) {
-          return `<div class="p-4 sm:p-5 rounded-2xl bg-sky-50/95 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/80 space-y-2">
-            <div class="text-xs sm:text-sm font-extrabold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">📘 ${escapeHtml(headerTitle || '教材原文定义 / 课下注释基准')}（逐字核对）</div>
-            <div class="text-base sm:text-lg font-medium text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">${cleanBody}</div>
-          </div>`;
-        }
-        if (sec.startsWith('【易错') || sec.startsWith('【高频易错') || sec.startsWith('【排雷') || sec.startsWith('【辨析要点') || sec.startsWith('【核心辨析')) {
-          return `<div class="p-4 sm:p-5 rounded-2xl bg-rose-50/95 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 space-y-2">
-            <div class="text-xs sm:text-sm font-extrabold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">⚠️ ${escapeHtml(headerTitle || '概念陷阱与辨析剖析')}</div>
-            <div class="text-base sm:text-lg font-medium text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">${cleanBody}</div>
-          </div>`;
-        }
-        if (sec.startsWith('【家长提问') || sec.startsWith('【家长当面') || sec.startsWith('【当面抽测') || sec.startsWith('【真题辨析') || sec.startsWith('【真题题干') || sec.startsWith('【大连真题')) {
-          return `<div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/95 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-2">
-            <div class="text-xs sm:text-sm font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">🗣️ ${escapeHtml(headerTitle || '家长当面提问 / 辨析抽查')}</div>
-            <div class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">${cleanBody}</div>
-          </div>`;
-        }
-        if (sec.startsWith('【标准答案') || sec.startsWith('【对照答案') || sec.startsWith('【判分标准')) {
-          return `<div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/95 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 space-y-2">
-            <div class="text-xs sm:text-sm font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">✅ ${escapeHtml(headerTitle || '完整标准答案与判分标准')}（供家长对照）</div>
-            <div class="text-base sm:text-lg font-semibold text-emerald-950 dark:text-emerald-100 whitespace-pre-line leading-relaxed">${cleanBody}</div>
-          </div>`;
-        }
-        return `<div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-base sm:text-lg text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(sec)}</div>`;
-      }).join('');
-
-      document.getElementById('detailModalBody').innerHTML = blocksHtml;
-      syncDetailModalActionButtons(item);
-      document.getElementById('itemDetailModal').classList.remove('hidden');
-    }
-
-    function syncDetailModalActionButtons(item) {
-      const passBtn = document.getElementById('detailBtnPass');
-      const starBtn = document.getElementById('detailBtnStar');
-      if (item.checked === 1) {
-        passBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-emerald-600 border-emerald-600 text-white shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-1.5 cursor-pointer';
-        passBtn.innerHTML = '✅ 已通过（点击取消）';
-      } else {
-        passBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-white dark:bg-slate-800 border-emerald-500 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition flex items-center justify-center gap-1.5 cursor-pointer';
-        passBtn.innerHTML = '○ 标记为通过';
-      }
-
-      if (item.starred === 1) {
-        starBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-amber-500 border-amber-500 text-white shadow-md shadow-amber-500/25 transition flex items-center justify-center gap-1.5 cursor-pointer';
-        starBtn.innerHTML = '⭐ 已关注（点击取消）';
-      } else {
-        starBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-white dark:bg-slate-800 border-amber-400 text-amber-700 dark:text-amber-300 hover:bg-amber-50 transition flex items-center justify-center gap-1.5 cursor-pointer';
-        starBtn.innerHTML = '☆ 标记关注（不好）';
-      }
-    }
-
-    function closeItemDetailModal() {
-      document.getElementById('itemDetailModal').classList.add('hidden');
-      currentDetailItemId = null;
-    }
-
-    function navigateDetailItem(direction) {
-      if (!currentDetailItemId) return;
-      const flatIds = [];
-      for (const u of state.tree) {
-        for (const l of u.lessons) {
-          for (const it of l.items) {
-            if (itemMatchesFilter(it, l.title, u.title)) {
-              flatIds.push(it.id);
-            }
-          }
-        }
-      }
-      const idx = flatIds.indexOf(currentDetailItemId);
-      if (idx === -1) return;
-      const nextIdx = idx + direction;
-      if (nextIdx < 0) {
-        showToast('已经是当前列表第一题');
-        return;
-      }
-      if (nextIdx >= flatIds.length) {
-        showToast('🎉 已经是当前列表最后一题');
-        return;
-      }
-      openItemDetailModal(flatIds[nextIdx]);
-    }
-
-    async function toggleCheckInDetailModal() {
-      if (!currentDetailItemId) return;
-      await toggleItemCheck(currentDetailItemId);
-      const ctx = findItemContextById(currentDetailItemId);
-      if (ctx) syncDetailModalActionButtons(ctx.item);
-    }
-
-    async function toggleStarInDetailModal() {
-      if (!currentDetailItemId) return;
-      await toggleItemStar(currentDetailItemId);
-      const ctx = findItemContextById(currentDetailItemId);
-      if (ctx) syncDetailModalActionButtons(ctx.item);
-    }
-
-    async function saveDetailModalNote() {
-      if (!currentDetailItemId) return;
-      const noteVal = document.getElementById('detailModalNoteInput').value.trim();
-      const ctx = findItemContextById(currentDetailItemId);
-      if (!ctx) return;
-      ctx.item.note = noteVal;
-      await apiFetch(`/api/items/${currentDetailItemId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ note: noteVal })
-      });
-      renderAll();
-      showToast('📝 已保存检查情况记录');
-    }
-
-    function openEditFromDetailModal() {
-      const id = currentDetailItemId;
-      closeItemDetailModal();
-      if (id) openEditItemModal(id);
-    }
-
-    function openEditItemModal(itemId) {
-      const ctx = findItemContextById(itemId);
-      if (!ctx) return;
-      const found = ctx.item;
-      document.getElementById('editItemId').value = found.id;
-      document.getElementById('editItemTag').value = found.tag || '概念';
-      document.getElementById('editItemContent').value = found.content || '';
-      document.getElementById('editItemDetail').value = found.detail || '';
-      document.getElementById('editItemNote').value = found.note || '';
-      document.getElementById('editItemModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('editItemNote').focus(), 60);
-    }
-
-    function closeEditItemModal() {
-      document.getElementById('editItemModal').classList.add('hidden');
-    }
-
-    async function submitEditItem() {
-      const id = Number(document.getElementById('editItemId').value);
-      const tag = document.getElementById('editItemTag').value.trim();
-      const content = document.getElementById('editItemContent').value.trim();
-      const detail = document.getElementById('editItemDetail').value.trim();
-      const note = document.getElementById('editItemNote').value.trim();
-      if (!content) return alert('内容不能为空');
-
-      await apiFetch(`/api/items/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ tag, content, detail, note })
-      });
-      closeEditItemModal();
-      showToast('✅ 已保存记录与修改');
-      loadBootstrap();
-    }
-
-    async function deleteItemFromModal() {
-      const id = Number(document.getElementById('editItemId').value);
-      if (!confirm('确定要删除这条复习检查项吗？')) return;
-      await apiFetch(`/api/items/${id}`, { method: 'DELETE' });
-      closeEditItemModal();
-      showToast('已删除检查项');
-      loadBootstrap();
-    }
-
-    // ==========================================
-    // 大纲文本批量导入/导出弹窗
-    // ==========================================
-    async function openOutlineModal() {
-      const sub = state.subjects.find(s => s.id === state.activeSubjectId);
-      if (!sub) return;
-      document.getElementById('outlineModalTitle').textContent = `${sub.icon} ${sub.name} · 大纲文本导入/导出`;
-      const data = await apiFetch(`/api/subjects/${sub.id}/outline`);
-      document.getElementById('outlineTextarea').value = data.outline || '';
-      document.getElementById('outlineModal').classList.remove('hidden');
-    }
-
-    function closeOutlineModal() {
-      document.getElementById('outlineModal').classList.add('hidden');
-    }
-
-    function copyOutlineText() {
-      const ta = document.getElementById('outlineTextarea');
-      ta.select();
-      navigator.clipboard.writeText(ta.value);
-      showToast('📋 已复制当前学科全部大纲文本！');
-    }
-
-    async function saveOutlineModal() {
-      const outline = document.getElementById('outlineTextarea').value;
-      await apiFetch(`/api/subjects/${state.activeSubjectId}/outline`, {
-        method: 'PUT',
-        body: JSON.stringify({ outline })
-      });
-      closeOutlineModal();
-      showToast('✅ 大纲已同步更新到复习树（原有打钩进度已保留）！');
-      loadBootstrap();
-    }
-
-    // ==========================================
-    // 学科管理与模板弹窗
-    // ==========================================
-    let pendingDeleteSubId = null;
-
-    function openSubjectManagerModal() {
-      pendingDeleteSubId = null;
-      renderSubjectManagerList();
-      document.getElementById('subjectManagerModal').classList.remove('hidden');
-    }
-
-    function renderSubjectManagerList() {
-      const box = document.getElementById('subjectManagerList');
-      box.innerHTML = state.subjects.map(s => {
-        const isConfirmingDelete = pendingDeleteSubId === s.id;
-        return `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl ${s.visible === 1 ? 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700' : 'bg-slate-100/60 dark:bg-slate-900/40 border-dashed border-slate-300 dark:border-slate-800 opacity-75'} border">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="text-xl">${escapeHtml(s.icon)}</span>
-            <div class="truncate">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(s.name)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  s.visible === 1
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                    : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
-                }">
-                  ${s.visible === 1 ? '当前显示' : '已隐藏'}
-                </span>
-              </div>
-              <div class="text-xs text-slate-500">${escapeHtml(s.version || '')} · 共 ${s.total_items} 项（已过关 ${s.checked_items} 项）</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            <button
-              type="button"
-              onclick="toggleSubjectVisibility(${s.id}, ${s.visible === 1 ? 0 : 1})"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-                s.visible === 1
-                  ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100'
-                  : 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
-              }"
-            >
-              ${s.visible === 1 ? '👁️ 隐藏此科' : '👁️ 恢复显示'}
-            </button>
-            <button
-              type="button"
-              onclick="renameSubject(${s.id}, '${escapeJsStr(s.name)}', '${escapeJsStr(s.version || '')}')"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100"
-            >
-              改名
-            </button>
-            ${isConfirmingDelete ? `
-              <button
-                type="button"
-                onclick="confirmDeleteSubjectNow(${s.id}, '${escapeJsStr(s.name)}')"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs animate-pulse"
-              >
-                ⚠️ 确认删除?
-              </button>
-              <button
-                type="button"
-                onclick="cancelDeleteSubject()"
-                class="px-2 py-1.5 rounded-lg text-xs text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
-              >
-                取消
-              </button>
-            ` : `
-              <button
-                type="button"
-                onclick="askDeleteSubject(${s.id})"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/50"
-              >
-                删除
-              </button>
-            `}
-          </div>
-        </div>
-      `}).join('');
-    }
-
-    function closeSubjectManagerModal() {
-      pendingDeleteSubId = null;
-      document.getElementById('subjectManagerModal').classList.add('hidden');
-    }
-
-    async function toggleSubjectVisibility(subId, visibleVal) {
-      try {
-        await apiFetch(`/api/subjects/${subId}`, {
-          method: 'PUT',
-          body: JSON.stringify({ visible: visibleVal === 1 })
-        });
-        if (visibleVal === 0 && state.activeSubjectId === subId) {
-          state.activeSubjectId = null;
-          localStorage.removeItem('study_active_subject_id');
-        }
-        await loadBootstrap();
-        renderSubjectManagerList();
-        showToast(visibleVal === 1 ? '✅ 已恢复显示该学科' : '👁️ 已隐藏该学科（数据仍安全保留）');
-      } catch (e) {
-        showToast('❌ 操作失败：' + (e.message || '请刷新页面重试'));
-      }
-    }
-
-    async function renameSubject(subId, oldName, oldVersion) {
-      const name = prompt('修改学科名称：', oldName);
-      if (!name || !name.trim()) return;
-      const version = prompt('修改教材版本备注：', oldVersion);
-      if (version === null) return;
-      try {
-        await apiFetch(`/api/subjects/${subId}`, {
-          method: 'PUT',
-          body: JSON.stringify({ name: name.trim(), version: version.trim() })
-        });
-        await loadBootstrap();
-        renderSubjectManagerList();
-        showToast('✅ 已更新学科信息');
-      } catch (e) {
-        showToast('❌ 修改失败：' + e.message);
-      }
-    }
-
-    async function createNewSubject() {
-      const name = document.getElementById('newSubName').value.trim();
-      const version = document.getElementById('newSubVersion').value.trim();
-      const icon = document.getElementById('newSubIcon').value.trim() || '📘';
-      if (!name) return alert('请输入学科名称');
-
-      try {
-        const res = await apiFetch('/api/subjects', {
-          method: 'POST',
-          body: JSON.stringify({ name, version, icon })
-        });
-        document.getElementById('newSubName').value = '';
-        document.getElementById('newSubVersion').value = '';
-        closeSubjectManagerModal();
-        showToast('✅ 已创建新学科：' + name);
-        loadBootstrap(res.subjectId);
-      } catch (e) {
-        showToast('❌ 创建失败：' + e.message);
-      }
-    }
-
-    function askDeleteSubject(subId) {
-      pendingDeleteSubId = subId;
-      renderSubjectManagerList();
-    }
-
-    function cancelDeleteSubject() {
-      pendingDeleteSubId = null;
-      renderSubjectManagerList();
-    }
-
-    async function confirmDeleteSubjectNow(subId, name) {
-      try {
-        await apiFetch(`/api/subjects/${subId}`, { method: 'DELETE' });
-        pendingDeleteSubId = null;
-        if (state.activeSubjectId === subId) {
-          state.activeSubjectId = null;
-          localStorage.removeItem('study_active_subject_id');
-        }
-        await loadBootstrap();
-        renderSubjectManagerList();
-        showToast(`🗑️ 已彻底删除学科「${name}」`);
-      } catch (e) {
-        showToast('❌ 删除失败：' + (e.message || '请刷新重试'));
-      }
-    }
-
-    async function openTemplateModal() {
-      const name = prompt('新增当前学科的课文/小节模板名称（如：文言文五步复习模板）：');
-      if (!name || !name.trim()) return;
-      const itemsRaw = prompt('请输入模板包含的默认检查项（用逗号或分号分隔）：', '[背诵默写] 全文熟练背诵与默写;[字词句译] 课下重点实词虚词翻译;[主旨中心] 核心思想感情与写法总结');
-      if (!itemsRaw) return;
-      const items = itemsRaw.split(/[;；\n]+/).map(s => s.trim()).filter(Boolean);
-      await apiFetch('/api/templates', {
-        method: 'POST',
-        body: JSON.stringify({ subject_id: state.activeSubjectId, name: name.trim(), items })
-      });
-      showToast('✅ 已保存新模板：' + name.trim());
-      loadBootstrap();
-    }
-
-    // ==========================================
-    // 开启新一轮复习
-    // ==========================================
-    function openResetRoundModal() {
-      const box = document.getElementById('roundsHistoryBox');
-      if (state.rounds && state.rounds.length > 0) {
-        box.innerHTML = `
-          <div class="text-xs font-bold text-slate-500 mb-1.5">📚 历史复习轮次归档记录：</div>
-          <div class="space-y-1 max-h-32 overflow-y-auto">
-            ${state.rounds.map(r => `
-              <div class="text-xs flex items-center justify-between text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1 rounded">
-                <span>${escapeHtml(r.subject_name)} · ${escapeHtml(r.round_name)}</span>
-                <span>过关 ${r.checked_items}/${r.total_items} (${r.created_at.slice(0, 10)})</span>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else {
-        box.innerHTML = `<div class="text-xs text-slate-400">暂无历史归档轮次</div>`;
-      }
-      document.getElementById('resetRoundModal').classList.remove('hidden');
-    }
-
-    function closeResetRoundModal() {
-      document.getElementById('resetRoundModal').classList.add('hidden');
-    }
-
-    async function submitResetRound() {
-      const roundName = document.getElementById('resetRoundNameInput').value.trim() || '阶段复习归档';
-      const keepStarred = document.getElementById('resetKeepStarred').checked;
-      await apiFetch('/api/rounds/reset', {
-        method: 'POST',
-        body: JSON.stringify({
-          subject_id: state.activeSubjectId,
-          round_name: roundName,
-          keep_starred: keepStarred
-        })
-      });
-      closeResetRoundModal();
-      showToast('🔄 已归档上一轮进度，开启新一轮复习！');
-      loadBootstrap();
-    }
-
-    // ==========================================
-    // 工具函数
-    // ==========================================
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeJsStr(str) {
-      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
-
-    // 启动初始化
-    initAppearance();
-    loadBootstrap();
-  </script>
+  <script src="/app.js"></script>
 </body>
 </html>
